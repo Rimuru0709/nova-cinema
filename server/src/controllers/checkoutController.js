@@ -23,6 +23,15 @@ export async function confirmBooking(req, res) {
       return res.json({ success: true, data: { bookingId: existing[0].id, bookingCode: existing[0].booking_code, status: 'paid' } });
     }
     if (hold.status !== 'active' || new Date(hold.expires_at).getTime() <= Date.now()) reject(409, 'Đã hết thời gian giữ ghế. Hãy chọn lại ghế.');
+    if (existing[0]) {
+      const [gateway] = await db.query("SELECT id FROM payments WHERE booking_id=? AND method='vnpay_sandbox' LIMIT 1", [existing[0].id]);
+      if (gateway.length) {
+        const [saved] = await db.query('SELECT product_id,quantity FROM booking_items WHERE booking_id=?', [existing[0].id]);
+        if (Number(existing[0].total_amount) !== expectedTotal || saved.length !== items.length || saved.some(s => !items.some(i => Number(i.productId) === Number(s.product_id) && i.quantity === s.quantity))) reject(409, 'Đơn đã gửi VNPAY nên không thể đổi combo hoặc số tiền. Hãy giữ nguyên đơn hoặc chọn lại ghế.');
+        await db.commit();
+        return res.json({ success: true, data: { bookingId: existing[0].id, bookingCode: existing[0].booking_code, status: existing[0].status } });
+      }
+    }
     const [shows] = await db.query("SELECT id FROM showtimes WHERE id = ? AND status = 'scheduled' AND starts_at > NOW() FOR SHARE", [hold.showtime_id]);
     if (!shows.length) reject(409, 'Suất chiếu đã bắt đầu hoặc đã bị hủy.');
     const [seats] = await db.query(`SELECT ss.*, s.row_label, s.seat_number FROM showtime_seats ss JOIN seats s ON s.id = ss.seat_id
@@ -69,6 +78,9 @@ export async function processPayment(req, res) {
     const [holds] = await db.query('SELECT * FROM seat_holds WHERE id = ? FOR UPDATE', [lookup[0].hold_id]);
     const [orders] = await db.query('SELECT * FROM bookings WHERE id = ? AND user_id = ? FOR UPDATE', [req.params.id, res.locals.account.id]);
     const order = orders[0], hold = holds[0];
+    const [gateway] = await db.query("SELECT id FROM payments WHERE booking_id=? AND method='vnpay_sandbox' LIMIT 1", [order.id]);
+    if (gateway.length) reject(409, 'Đơn đã dùng VNPAY Sandbox. Không được xác nhận bằng thanh toán mô phỏng.');
+    if (method === 'vnpay') reject(400, 'Hãy thanh toán qua VNPAY Sandbox để nhận kết quả từ cổng thanh toán.');
     const transactionCode = `MOCK-${requestId}`;
     const [prior] = await db.query('SELECT * FROM payments WHERE transaction_code = ?', [transactionCode]);
     if (prior.length) {
@@ -105,7 +117,7 @@ export async function processPayment(req, res) {
 export async function receiptFor(row) {
   const [seats] = await pool.query('SELECT seat_label,unit_price FROM booking_seats WHERE booking_id = ? ORDER BY seat_label', [row.id]);
   const [items] = await pool.query('SELECT product_id,product_name,quantity,unit_price FROM booking_items WHERE booking_id = ?', [row.id]);
-  const [payments] = await pool.query('SELECT method,status,transaction_code,amount,created_at FROM payments WHERE booking_id = ? ORDER BY id DESC', [row.id]);
+  const [payments] = await pool.query('SELECT method,status,transaction_code,amount,created_at,completed_at,failure_reason FROM payments WHERE booking_id = ? ORDER BY id DESC', [row.id]);
   return { version: 2, source: 'database', id: row.id, status: row.status, demoBooking: false, isMock: true,
     orderCode: row.booking_code, ticketCode: row.qr_token, confirmedAt: row.paid_at || row.created_at,
     createdAt: row.created_at, paidAt: row.paid_at, method: payments.find(p => p.status === 'succeeded')?.method || payments[0]?.method || 'mock', payments,

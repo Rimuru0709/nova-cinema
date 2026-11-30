@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "db:auth": "node scripts/setup-auth.js",
+    "db:vnpay": "node scripts/setup-vnpay.js",
     "admin:grant": "node scripts/grant-admin.js",
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1",
     "dev": "nodemon server.js",
     "start": "node server.js",
     "db:check": "node -e \"import('./src/config/db.js').then(m => m.testConnection().then(() => process.exit(0)))\""

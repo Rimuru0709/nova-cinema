@@ -1,5 +1,7 @@
 # Database chung cho nhóm NOVA
 
+**Bổ sung VNPAY Sandbox:** database đang sử dụng cần chạy `npm.cmd run db:vnpay` trong thư mục `server` (hoặc chạy `004_vnpay_sandbox.sql` sau khi chọn đúng database). Bản import mới `nova_cinema.sql` đã có bảng `vnpay_attempts`. Không cần xóa hoặc import lại toàn bộ dữ liệu. Bảng này lưu yêu cầu và kết quả sandbox, không chứa HashSecret.
+
 Yêu cầu: **MySQL 8.0.16 trở lên**, bộ mã `utf8mb4`, database `nova_cinema`.
 
 ## Các file

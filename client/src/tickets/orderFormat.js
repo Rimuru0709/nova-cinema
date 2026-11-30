@@ -10,4 +10,4 @@ export const statusNames = {
   cancelled: 'Đã hủy',
   'simulated-success': 'Vé mẫu',
 };
-export const methodNames = { momo: 'Ví MoMo', vnpay: 'VNPAY', card: 'Thẻ ngân hàng', mock: 'Mô phỏng' };
+export const methodNames = { vnpay_sandbox: 'VNPAY Sandbox', momo: 'Ví MoMo', vnpay: 'VNPAY', card: 'Thẻ ngân hàng', mock: 'Mô phỏng' };

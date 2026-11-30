@@ -15,6 +15,7 @@ export default function OrderDetail({ order, showPayments = true }) {
   const [qr, setQr] = useState(''), [qrError, setQrError] = useState(''), [notice, setNotice] = useState('');
   const paid = order.status === 'paid' || order.status === 'simulated-success';
   const demo = order.source !== 'database';
+  const needsReview = order.payments?.some(p => p.method === 'vnpay_sandbox' && p.status === 'pending' && p.failure_reason);
   useEffect(() => {
     let active = true;
     if (paid) {
@@ -31,6 +32,7 @@ export default function OrderDetail({ order, showPayments = true }) {
   }
   return <section className="order-detail" aria-label="Chi tiết đơn và vé">
     <div className="order-ticket">
+      {needsReview && <p className="tv4-error" role="status">VNPAY Sandbox báo thành công nhưng đơn chưa thể phát hành vé. Cần kiểm tra giao dịch trong lịch sử thanh toán; không thanh toán lại.</p>}
       <div className="order-top"><span><Ticket size={17} /> NOVA CINEMA • E-TICKET</span><OrderStatus status={order.status} /></div>
       <div className="order-movie">{b.poster && <img src={b.poster} alt={`Poster ${b.movieTitle}`} onError={e => { e.currentTarget.style.display = 'none'; }} />}<div><p className="tv4-eyebrow">{b.ageRating} · {b.format}</p><h2>{b.movieTitle}</h2><p>Khách đặt vé: <strong>{order.contact.name}</strong></p></div></div>
       <dl className="order-facts"><div><dt>Cụm rạp</dt><dd>{b.cinemaName}</dd></div><div><dt>Phòng chiếu</dt><dd>{b.roomName}</dd></div><div><dt>Suất chiếu</dt><dd>{dateTime(b.startsAt)}</dd></div><div><dt>Ghế đã chọn</dt><dd className="order-gold">{b.seats.join(', ')}</dd></div></dl>
@@ -39,13 +41,13 @@ export default function OrderDetail({ order, showPayments = true }) {
       {order.seatLines?.map(s => <div className="order-line" key={s.label}><span>Vé ghế {s.label}</span><span>{money(s.unitPrice)}</span></div>)}
       <div className="order-line"><span>Tiền vé ({b.seats.length} ghế)</span><strong>{money(b.ticketSubtotal)}</strong></div>
       <div className="order-line"><span>Tiền bắp nước</span><strong>{money(order.productSubtotal)}</strong></div>
-      <div className="order-total"><span>{paid ? 'TỔNG TIỀN ĐƠN' : 'SỐ TIỀN CHƯA THANH TOÁN'}</span><strong>{money(order.total)}</strong></div>
-      <dl className="order-meta"><div><dt>Phương thức</dt><dd>{methodNames[order.method] || order.method} {demo ? '' : '(mô phỏng)'}</dd></div><div><dt>Ngày tạo đơn</dt><dd>{dateTime(order.createdAt || order.confirmedAt)}</dd></div><div><dt>Thanh toán thành công</dt><dd>{dateTime(order.paidAt || (demo && order.confirmedAt))}</dd></div><div><dt>Email người nhận</dt><dd>{order.contact.email}</dd></div></dl>
-      {showPayments && order.payments?.length > 0 && <details className="order-attempts"><summary>Lịch sử thanh toán ({order.payments.length} lần)</summary>{order.payments.map(p => <div key={p.transaction_code}><strong>{p.status === 'succeeded' ? 'Thành công' : p.status === 'failed' ? 'Thất bại' : 'Đang chờ'} · {money(p.amount)}</strong><p>{methodNames[p.method] || p.method} · {dateTime(p.created_at)}</p><small>{p.transaction_code}</small></div>)}</details>}
+      <div className="order-total"><span>{paid ? 'TỔNG TIỀN ĐƠN' : needsReview ? 'SỐ TIỀN CẦN ĐỐI SOÁT' : 'SỐ TIỀN CHƯA THANH TOÁN'}</span><strong>{money(order.total)}</strong></div>
+      <dl className="order-meta"><div><dt>Phương thức</dt><dd>{methodNames[order.method] || order.method} {demo || order.method === 'vnpay_sandbox' ? '' : '(mô phỏng)'}</dd></div><div><dt>Ngày tạo đơn</dt><dd>{dateTime(order.createdAt || order.confirmedAt)}</dd></div><div><dt>Thanh toán thành công</dt><dd>{dateTime(order.paidAt || (demo && order.confirmedAt))}</dd></div><div><dt>Email người nhận</dt><dd>{order.contact.email}</dd></div></dl>
+      {showPayments && order.payments?.length > 0 && <details className="order-attempts"><summary>Lịch sử thanh toán ({order.payments.length} lần)</summary>{order.payments.map(p => <div key={p.transaction_code}><strong>{p.status === 'succeeded' ? 'Thành công' : p.status === 'failed' ? 'Thất bại' : 'Đang chờ'} · {money(p.amount)}</strong><p>{methodNames[p.method] || p.method} · {dateTime(p.created_at)}</p><small>{p.transaction_code}</small>{p.failure_reason && <p role="status">{p.failure_reason}</p>}</div>)}</details>}
     </div>
     <aside className="order-stub"><p className="tv4-eyebrow">THÔNG TIN ĐƠN ĐẶT VÉ</p><strong className="order-code">{order.orderCode}</strong><button className="tv4-text-button" onClick={copy}><Copy size={15} /> Sao chép mã đơn</button><p role="status">{notice}</p>
       {paid ? <>{qr ? <img className="order-qr" src={qr} alt="Mã QR vé điện tử" /> : <p role="status">{qrError || 'Đang tạo mã QR…'}</p>}<strong className="order-code">{order.ticketCode}</strong><p><CheckCircle2 size={16} /> {demo ? 'QR minh họa, không có giá trị vào rạp.' : 'Mã QR nhận diện vé đã lưu. Chức năng quét soát vé tại rạp chưa triển khai.'}</p></> : <div className="order-no-qr"><Ticket size={42} /><h3>Chưa phát hành vé</h3><p>Chỉ đơn thanh toán thành công mới có mã QR.</p>{['pending', 'payment_failed'].includes(order.status) && <p>Ghế được giữ đến {dateTime(b.expiresAt)}.</p>}</div>}
-      <p className="tv4-muted">{demo ? 'Dữ liệu mẫu của phiên trình duyệt.' : 'Thanh toán mô phỏng trong đồ án, không thu tiền thật. Chưa gửi email/SMS.'}</p>
+      <p className="tv4-muted">{demo ? 'Dữ liệu mẫu của phiên trình duyệt.' : 'Thanh toán thử nghiệm trong đồ án, không thu tiền thật. Chưa gửi email/SMS.'}</p>
     </aside>
   </section>;
 }

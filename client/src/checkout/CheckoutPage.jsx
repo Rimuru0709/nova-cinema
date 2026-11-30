@@ -6,12 +6,13 @@ import { CONFIRMATION_KEY, sameBooking, saveSimulation, validConfirmation } from
 import '../combo/combo.css';
 import './checkout.css';
 import { bookingApi, holdContext } from './bookingApi.js';
+import { vnpayApi, assertSandboxUrl } from './vnpayApi.js';
 
 const money = (value) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
 const methods = [
-  { id: 'momo', title: 'Ví điện tử MoMo', detail: 'Trải nghiệm thanh toán bằng ví điện tử', Icon: Wallet, badge: 'MoMo' },
-  { id: 'vnpay', title: 'VNPay / Thẻ ATM nội địa', detail: 'Trải nghiệm thanh toán qua ngân hàng', Icon: CreditCard, badge: 'VNPAY' },
-  { id: 'card', title: 'Thẻ quốc tế', detail: 'Visa, Mastercard, JCB', Icon: CreditCard, badge: 'CARD' },
+  { id: 'momo', title: 'MoMo — mô phỏng', detail: 'Thử giao diện, chưa kết nối MoMo', Icon: Wallet, badge: 'MoMo' },
+  { id: 'vnpay', title: 'VNPAY Sandbox', detail: 'Thanh toán trên cổng thử nghiệm VNPAY, không trừ tiền thật', Icon: CreditCard, badge: 'VNPAY' },
+  { id: 'card', title: 'Thẻ quốc tế — mô phỏng', detail: 'Thử giao diện, chưa kết nối ngân hàng', Icon: CreditCard, badge: 'CARD' },
 ];
 function showtime(value) {
   if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) return 'Chưa có thời gian suất chiếu';
@@ -42,7 +43,14 @@ export default function CheckoutPage() {
   const [catalog, setCatalog] = useState({ status: 'loading', products: [], error: '' });
   const [attempt, setAttempt] = useState(0);
   const [now, setNow] = useState(Date.now);
-  const [method, setMethod] = useState('momo');
+  const [method, setMethod] = useState(real ? 'vnpay' : 'momo');
+  const [gateway, setGateway] = useState({ loading: true, configured: false });
+  useEffect(() => {
+    const controller = new AbortController();
+    vnpayApi('/config', null, controller.signal).then(data => { if (!controller.signal.aborted) setGateway(data); })
+      .catch(() => { if (!controller.signal.aborted) setGateway({ configured: false, error: true }); });
+    return () => controller.abort();
+  }, []);
   const [scenario, setScenario] = useState('success');
   const [result, setResult] = useState(null);
   const [notice, setNotice] = useState('');
@@ -96,7 +104,7 @@ export default function CheckoutPage() {
   const seconds = booking ? remainingSeconds(booking.expiresAt, now) : 0;
   const expired = seconds === 0;
   const alreadyCompleted = sameBooking(completed, booking);
-  const allowed = canSimulatePayment({ booking, ready, missing: totals.missing, now }) && !alreadyCompleted && !busy && (!real || holdReady);
+  const allowed = canSimulatePayment({ booking, ready, missing: totals.missing, now }) && !alreadyCompleted && !busy && (!real || holdReady) && (method !== 'vnpay' || (real && gateway.configured));
   const activeMethod = methods.find((item) => item.id === method);
 
   function restartDemo() {
@@ -112,6 +120,7 @@ export default function CheckoutPage() {
     const currentTime = Date.now();
     if (!canSimulatePayment({ booking, ready, missing: totals.missing, now: currentTime })) { setNow(currentTime); setNotice('Chưa thể tiếp tục. Kiểm tra thời gian giữ ghế và giá sản phẩm.'); return; }
     if (result?.status === 'success') return;
+    if (method === 'vnpay' && (!real || !gateway.configured)) { setNotice('VNPAY Sandbox cần phiên giữ ghế thật và cấu hình kết nối.'); return; }
     if (!contact.name.trim()) { setNotice('Vui lòng nhập họ tên người nhận vé.'); return; }
     setNotice('');
     if (real) {
@@ -119,6 +128,11 @@ export default function CheckoutPage() {
       try {
         const order = await bookingApi('/confirm', { holdId: booking.holdId, items: totals.items.map(i => ({ productId: Number(i.id), quantity: i.quantity })), expectedTotal: totals.total });
         if (order.status === 'paid') { window.location.assign('#xac-nhan-dat-ve/' + order.bookingCode); return; }
+        if (method === 'vnpay') {
+          const payment = await vnpayApi('/create', { bookingId: order.bookingId });
+          writeSession('nova.vnpay.reference', payment.reference); writeSession('nova.vnpay.hold', booking.holdId);
+          window.location.assign(assertSandboxUrl(payment.paymentUrl)); return;
+        }
         const signature = JSON.stringify([order.bookingId, method, scenario, totals.total]);
         if (paymentAttempt.current?.signature !== signature) paymentAttempt.current = { signature, requestId: crypto.randomUUID() };
         const payment = await bookingApi('/' + order.bookingId + '/pay', { method, outcome: scenario, requestId: paymentAttempt.current.requestId, expectedTotal: totals.total });
@@ -148,14 +162,14 @@ export default function CheckoutPage() {
     <header className="combo-header"><div className="combo-shell combo-header-inner">
       <a href="#trang-chu" className="combo-brand"><span className="combo-brand-symbol"><Clapperboard size={25} /></span><span>NOVA CINEMA<small>LUXURY EXPERIENCE</small></span></a>
       <nav aria-label="Điều hướng chính"><a href="#trang-chu">Trang chủ</a><a href="#phim">Phim</a><a href="#dat-ve">Lịch chiếu</a><a href="#chon-combo">Bắp nước & Combo</a></nav>
-      <span className="checkout-mode"><FlaskConical size={15} /> Thanh toán mô phỏng</span>
+      <span className="checkout-mode"><FlaskConical size={15} /> Thanh toán thử nghiệm</span>
     </div></header>
     <main className="combo-shell combo-main">
       <div className="combo-breadcrumb"><a href="#trang-chu">Trang chủ</a><ChevronRight size={13} /><a href="#chon-combo">Chọn combo</a><ChevronRight size={13} /><span>Thanh toán</span></div>
       <div className="combo-title-row"><div><p className="combo-eyebrow"><Ticket size={15} /> HOÀN TẤT TRẢI NGHIỆM ĐIỆN ẢNH</p><h1>Xác nhận & <span>Thanh toán vé</span></h1><p className="combo-subtitle">Kiểm tra thông tin và lựa chọn phương thức thanh toán.</p></div>
         <ol className="combo-steps" aria-label="Các bước đặt vé"><li>01 <span>Chọn ghế</span></li><li>02 <span>Chọn combo</span></li><li className="active" aria-current="step">03 <span>Thanh toán</span></li><li>04 <span>Nhận vé</span></li></ol>
       </div>
-      <div className="checkout-demo-note"><FlaskConical size={20} /><div><strong>{demo ? 'Dữ liệu phim và ghế mẫu — thử giao diện TV4' : 'Thông tin đặt vé từ bước chọn ghế'}</strong><p>{demo ? 'Phim, suất chiếu và ghế dưới đây là dữ liệu mẫu; bắp nước lấy từ lựa chọn của bạn.' : 'Thời gian còn lại dựa trên hạn giữ ghế được bàn giao.'} {demo ? 'Thanh toán mẫu chỉ lưu trong trình duyệt.' : 'Thanh toán mô phỏng, không thu tiền. Đơn hàng và vé QR được lưu vào tài khoản của bạn.'}</p></div></div>
+      <div className="checkout-demo-note"><FlaskConical size={20} /><div><strong>{demo ? 'Dữ liệu phim và ghế mẫu — thử giao diện TV4' : 'Thông tin đặt vé từ bước chọn ghế'}</strong><p>{demo ? 'Phim, suất chiếu và ghế dưới đây là dữ liệu mẫu; bắp nước lấy từ lựa chọn của bạn.' : 'Thời gian còn lại dựa trên hạn giữ ghế được bàn giao.'} {demo ? 'Thanh toán mẫu chỉ lưu trong trình duyệt.' : 'VNPAY Sandbox nhận kết quả từ cổng thử nghiệm; MoMo và thẻ vẫn mô phỏng. Không thu tiền thật.'}</p></div></div>
       {!booking ? <section className="combo-empty" role="alert"><Info size={30} /><h2>Thông tin giữ ghế chưa hợp lệ</h2><p>Vui lòng quay lại chọn suất và ghế trước khi tiếp tục.</p><a className="combo-secondary" href="#dat-ve">Quay lại chọn suất</a></section> : <form id="checkout-form" onSubmit={handleSubmit} className="checkout-layout">
         <div className="checkout-content">
           <section className={`checkout-hold combo-panel ${expired ? 'is-expired' : ''}`} aria-label="Thời gian giữ ghế">
@@ -168,8 +182,8 @@ export default function CheckoutPage() {
             <div className="checkout-details"><div><MapPin size={17} /><span>Cụm rạp & phòng<strong>{booking.cinemaName || 'Chưa có thông tin rạp'}</strong><small>{booking.roomName || 'Chưa có thông tin phòng'}</small></span></div><div><CalendarDays size={17} /><span>Suất chiếu<strong>{showtime(booking.startsAt)}</strong><small>Giờ Việt Nam</small></span></div><div><Ticket size={17} /><span>Ghế đã chọn<strong className="checkout-seats">{booking.seats.map((seat) => <b key={seat}>{seat}</b>)}</strong><small>{booking.seatType || `${booking.seats.length} ghế`}</small></span></div></div>
             <div className="checkout-combos"><div className="checkout-card-heading"><h3><Popcorn size={17} /> Bắp nước đi kèm</h3><a href="#chon-combo">Chỉnh sửa <ChevronRight size={13} /></a></div>{totals.items.map((item) => <div key={item.id} className="checkout-line"><span>{item.quantity} × {item.name}<small>{money(item.price)} / phần</small></span><strong>{money(item.subtotal)}</strong></div>)}{Object.keys(cart).length === 0 && <p className="checkout-muted">Không kèm bắp nước.</p>}{!ready && <p className="checkout-muted" role="status">Đang kiểm tra giá các món đã chọn…</p>}</div>
           </section>
-          <section className="checkout-card combo-panel"><div className="checkout-card-heading"><h2><Wallet size={18} /> Phương thức thanh toán</h2><span className="checkout-tag"><FlaskConical size={12} /> MÔ PHỎNG</span></div>
-            <fieldset className="checkout-methods" disabled={busy || expired || alreadyCompleted}><legend className="checkout-sr-only">Chọn phương thức thanh toán</legend>{methods.map(({ id, title, detail, Icon, badge }) => <div className={`checkout-method ${method === id ? 'selected' : ''}`} key={id}><label><input type="radio" name="payment-method" value={id} checked={method === id} onChange={() => { setMethod(id); setResult(null); }} /><span className={`checkout-method-logo ${id}`}>{badge}</span><span><strong>{title}</strong><small>{detail}</small></span><Icon size={20} /></label>{method === id && <div className="checkout-method-info"><FlaskConical size={21} /><p>Chế độ thử nghiệm: chọn kết quả bên phải rồi bấm “Mô phỏng thanh toán”. Không cần quét QR, nhập thẻ hay chuyển tiền.</p></div>}</div>)}</fieldset>
+          <section className="checkout-card combo-panel"><div className="checkout-card-heading"><h2><Wallet size={18} /> Phương thức thanh toán</h2><span className="checkout-tag"><FlaskConical size={12} /> SANDBOX / MÔ PHỎNG</span></div>
+            <fieldset className="checkout-methods" disabled={busy || expired || alreadyCompleted}><legend className="checkout-sr-only">Chọn phương thức thanh toán</legend>{methods.map(({ id, title, detail, Icon, badge }) => <div className={`checkout-method ${method === id ? 'selected' : ''}`} key={id}><label><input type="radio" name="payment-method" value={id} disabled={id === 'vnpay' && !real} checked={method === id} onChange={() => { setMethod(id); setResult(null); }} /><span className={`checkout-method-logo ${id}`}>{badge}</span><span><strong>{title}</strong><small>{id === 'vnpay' && !real ? 'Hãy chọn suất và giữ ghế để thử VNPAY Sandbox.' : detail}</small></span><Icon size={20} /></label>{method === id && <div className="checkout-method-info"><FlaskConical size={21} /><p>{id === 'vnpay' ? gateway.loading ? 'Đang kiểm tra kết nối sandbox…' : gateway.configured ? 'Bạn sẽ chuyển sang VNPAY Sandbox. Dùng thông tin thanh toán thử nghiệm của VNPAY; không chuyển tiền thật. Vé chỉ phát hành khi máy chủ nhận xác nhận hợp lệ.' : gateway.error ? 'Chưa kết nối được backend. Vui lòng thử tải lại trang.' : 'VNPAY Sandbox chưa được cấu hình. Người quản trị cần điền thông tin sandbox và chuẩn bị database theo hướng dẫn.' : 'Chọn kết quả ở mục mô phỏng rồi bấm thanh toán. Đây là thử nghiệm giao diện, không gọi cổng thanh toán.'}</p></div>}</div>)}</fieldset>
           </section>
           <section className="checkout-card combo-panel"><div className="checkout-card-heading"><h2><UserRound size={18} /> Thông tin người nhận vé</h2></div><p className="checkout-muted">{real ? 'Vé được lưu vào tài khoản đang đăng nhập. Chưa gửi email hoặc SMS.' : 'Thông tin mẫu được lưu trong phiên trình duyệt; chưa gửi email hoặc SMS.'}</p>
             <fieldset className="checkout-contact" disabled={real || expired || alreadyCompleted}><legend className="checkout-sr-only">Thông tin người nhận</legend><label>Họ và tên <span>*</span><input name="name" autoComplete="name" required maxLength={100} placeholder="Nguyễn Văn An" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} /></label><label>Số điện thoại<input name="phone" type="tel" autoComplete="tel" maxLength={20} placeholder="Không bắt buộc" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} /></label><label className="checkout-email">Email nhận vé <span>*</span><input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="ban@example.com" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} /></label></fieldset>
@@ -184,9 +198,9 @@ export default function CheckoutPage() {
           {catalog.status === 'ready' && totals.missing.length > 0 && <p className="checkout-error" role="alert">Có món không còn được bán. <a href="#chon-combo">Quay lại cập nhật combo</a> trước khi thanh toán.</p>}
           {notice && <p className="checkout-error" role="alert">{notice}</p>}
           {alreadyCompleted && <p className="checkout-completed" role="status">Phiên này đã xác nhận mô phỏng. <a href="#xac-nhan-dat-ve">Xem lại xác nhận đã lưu <ArrowRight size={14} /></a></p>}
-          <button className="combo-primary" type="submit" disabled={!allowed}><FlaskConical size={17} /> {busy ? 'Đang xử lý…' : alreadyCompleted ? 'Đã hoàn tất mô phỏng' : expired ? 'Đã hết thời gian' : 'Mô phỏng thanh toán'}{allowed && <ArrowRight size={17} />}</button><a href="#chon-combo" className="combo-back"><ArrowLeft size={14} /> Quay lại chọn combo</a><p className="combo-next-note checkout-payment-note">{real ? 'Không thu tiền • Lưu đơn và vé trong tài khoản' : 'Không thu tiền • Dữ liệu mẫu trong trình duyệt'}</p>
+          <button className="combo-primary" type="submit" disabled={!allowed}><FlaskConical size={17} /> {busy ? 'Đang xử lý…' : alreadyCompleted ? 'Đã hoàn tất mô phỏng' : expired ? 'Đã hết thời gian' : method === 'vnpay' ? 'Thanh toán qua VNPAY Sandbox' : 'Mô phỏng thanh toán'}{allowed && <ArrowRight size={17} />}</button><a href="#chon-combo" className="combo-back"><ArrowLeft size={14} /> Quay lại chọn combo</a><p className="combo-next-note checkout-payment-note">{real ? 'Không thu tiền • Lưu đơn và vé trong tài khoản' : 'Không thu tiền • Dữ liệu mẫu trong trình duyệt'}</p>
         </section>
-        <section className="checkout-scenarios combo-panel"><h2><FlaskConical size={17} /> Thử kết quả thanh toán</h2><p>Chọn tình huống muốn kiểm tra:</p><fieldset disabled={busy || expired || alreadyCompleted}><legend className="checkout-sr-only">Kết quả mô phỏng</legend><label><input type="radio" name="scenario" checked={scenario === 'success'} onChange={() => { setScenario('success'); setResult(null); }} /><CheckCircle2 size={16} /> Thành công</label><label><input type="radio" name="scenario" checked={scenario === 'failure'} onChange={() => { setScenario('failure'); setResult(null); }} /><XCircle size={16} /> Thất bại</label></fieldset><small>Hết giờ sẽ tự chặn thanh toán. {demo && 'Có thể tạo lại phiên mẫu sau khi hết giờ.'}</small></section>
+        {method !== 'vnpay' && <section className="checkout-scenarios combo-panel"><h2><FlaskConical size={17} /> Thử kết quả thanh toán</h2><p>Chọn tình huống muốn kiểm tra:</p><fieldset disabled={busy || expired || alreadyCompleted}><legend className="checkout-sr-only">Kết quả mô phỏng</legend><label><input type="radio" name="scenario" checked={scenario === 'success'} onChange={() => { setScenario('success'); setResult(null); }} /><CheckCircle2 size={16} /> Thành công</label><label><input type="radio" name="scenario" checked={scenario === 'failure'} onChange={() => { setScenario('failure'); setResult(null); }} /><XCircle size={16} /> Thất bại</label></fieldset><small>Hết giờ sẽ tự chặn thanh toán. {demo && 'Có thể tạo lại phiên mẫu sau khi hết giờ.'}</small></section>}
         {result && <section className={`checkout-result combo-panel ${result.status}`} ref={resultRef} tabIndex={-1} role="status">{result.status === 'success' ? <CheckCircle2 size={28} /> : <XCircle size={28} />}<h2>{result.status === 'success' ? 'Mô phỏng thành công' : 'Mô phỏng thất bại'}</h2><p>{result.status === 'success' ? `${result.method} • ${money(result.total)}. Đây là kết quả thử nghiệm; chưa có giao dịch, đơn hàng hay vé thật.` : 'Giao dịch thử chưa hoàn tất. Bạn có thể chọn lại phương thức và thử lại trong thời gian còn lại.'}</p>{result.status === 'success' && <button type="button" className="combo-secondary" onClick={() => setResult(null)}>Thử tình huống khác</button>}</section>}
         </aside>
       </form>}
