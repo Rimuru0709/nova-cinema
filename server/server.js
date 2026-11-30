@@ -6,6 +6,7 @@ import authRoutes from "./src/routes/auth.js";
 import showtimeRoutes from "./src/routes/showtimeRoutes.js";
 import bookingRoutes from "./src/routes/bookingRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
+import vnpayRoutes from './src/routes/vnpayRoutes.js';
 import { cleanExpiredHolds } from "./src/services/seatHoldService.js";
 
 
@@ -22,6 +23,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/showtimes", showtimeRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/admin", adminRoutes);
+app.use('/api/payments/vnpay', vnpayRoutes);
 
 // Helper chuẩn hóa dữ liệu phim trả về cho frontend
 function mapMovie(row) {

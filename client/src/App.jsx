@@ -7,6 +7,7 @@ import ProfilePage from "./profile/ProfilePage.jsx";
 import AdminAccounts from "./profile/AdminAccounts.jsx";
 import ComboPage from "./combo/ComboPage.jsx";
 import CheckoutPage from "./checkout/CheckoutPage.jsx";
+import VnpayResultPage from './checkout/VnpayResultPage.jsx';
 import ConfirmationPage from "./confirmation/ConfirmationPage.jsx";
 import TicketsPage from "./tickets/TicketsPage.jsx";
 import AdminPage from "./admin/AdminPage.jsx";
@@ -18,6 +19,7 @@ import SeatSelectionModal from "./components/SeatSelectionModal.jsx";
 function getPageAndMovieFromHash() {
   const hash = window.location.hash || "";
   const lower = hash.toLowerCase();
+  if (lower.startsWith('#ket-qua-vnpay/')) return { page: 'vnpay-result', orderCode: safeDecode(hash.split('/')[1] || '') };
   if (lower === "#admin" || lower.startsWith("#admin/")) {
     return { page: "admin", movieId: "" };
   }
@@ -210,6 +212,7 @@ function App() {
   if (currentPage === "tickets") {
     return <TicketsPage targetOrderCode={selectedOrderCode} />;
   }
+  if (currentPage === 'vnpay-result') return <VnpayResultPage key={selectedOrderCode} reference={selectedOrderCode} />;
   if (currentPage === "checkout") {
     return <CheckoutPage />;
   }

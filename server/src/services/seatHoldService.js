@@ -6,6 +6,18 @@ import pool from '../config/db.js';
  * Sau đó update seat_holds (status = 'expired').
  */
 export async function cleanExpiredHolds() {
+    // Concurrent checkout requests can collide with the background expiry sweep.
+    // Retry the entire rolled-back transaction, never individual statements.
+    for (let attempt = 0; ; attempt++) {
+        try { return await cleanExpiredHoldsOnce(); }
+        catch (error) {
+            if (error.code !== 'ER_LOCK_DEADLOCK' || attempt >= 2) throw error;
+            await new Promise(resolve => setTimeout(resolve, 20 * (attempt + 1)));
+        }
+    }
+}
+
+async function cleanExpiredHoldsOnce() {
     let connection;
     try {
         connection = await pool.getConnection();
@@ -27,7 +39,7 @@ export async function cleanExpiredHolds() {
         };
     } catch (error) {
         if (connection) await connection.rollback();
-        console.error('Lỗi khi dọn dẹp ghế hết hạn:', error);
+        if (error.code !== 'ER_LOCK_DEADLOCK') console.error('Lỗi khi dọn dẹp ghế hết hạn:', error);
         throw error;
     } finally {
         if (connection) connection.release();
