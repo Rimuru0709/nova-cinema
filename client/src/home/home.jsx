@@ -248,7 +248,7 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
               Giá vé & Ưu đãi
             </a>
 
-            <a href="#trai-nghiem" onClick={closeMenu}>
+            <a href="#gioi-thieu" onClick={closeMenu}>
               Giới thiệu
             </a>
 
@@ -1004,7 +1004,7 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
             <div className="footer-column">
               <h3>KHÁM PHÁ & ĐIỀU KHOẢN</h3>
 
-              <a href="#trang-chu">Về chúng tôi</a>
+              <a href="#gioi-thieu">Về chúng tôi</a>
               <a href="#uu-dai" onClick={showMembership}>Quy định thành viên VIP</a>
               <a href="#dieu-khoan" onClick={(e) => { e.preventDefault(); setModal({ title: "Chính sách bảo mật", content: <p>NOVA Cinema cam kết bảo mật tuyệt đối thông tin khách hàng và thông tin thanh toán theo chuẩn quốc tế.</p> }); }}>Chính sách bảo mật</a>
               <a href="#dieu-khoan" onClick={(e) => { e.preventDefault(); setModal({ title: "Điều khoản dịch vụ", content: <p>Quy định về việc đặt vé, đổi trả vé và sử dụng dịch vụ tại hệ thống rạp NOVA Cinema.</p> }); }}>Điều khoản dịch vụ</a>

@@ -5,7 +5,7 @@ export const navigation = [
     ["Phim", "#phim"],
     ["Lịch chiếu", "#dat-ve"],
     ["Giá vé & Ưu đãi", "#uu-dai"],
-    ["Giới thiệu", "#trai-nghiem"],
+    ["Giới thiệu", "#gioi-thieu"],
     ["Liên hệ", "#lien-he"],
 ];
 
