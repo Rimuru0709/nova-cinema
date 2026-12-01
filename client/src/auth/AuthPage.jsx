@@ -733,8 +733,8 @@ export default function AuthPage({ onNavigate }) {
 
               <div className="na-footer-links">
                 <a
-                  href="#trai-nghiem"
-                  onClick={(event) => navigate(event, "#trai-nghiem")}
+                  href="#gioi-thieu"
+                  onClick={(event) => navigate(event, "#gioi-thieu")}
                 >
                   Về chúng tôi
                 </a>

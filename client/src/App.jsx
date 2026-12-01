@@ -13,6 +13,8 @@ import TicketsPage from "./tickets/TicketsPage.jsx";
 import AdminPage from "./admin/AdminPage.jsx";
 import AdminAccess from "./admin/AdminAccess.jsx";
 import ShowtimesPage from "./showtimes/ShowtimesPage.jsx";
+import AboutPage from "./about/AboutPage.jsx";
+import ContactPage from "./contact/ContactPage.jsx";
 import SeatSelectionModal from "./components/SeatSelectionModal.jsx";
 
 // Phân tích URL hash để xác định trang và ID phim tương ứng
@@ -88,13 +90,20 @@ function getPageAndMovieFromHash() {
     return { page: "movies", movieId: "" };
   }
 
+  if (lower === "#gioi-thieu" || lower === "#about") {
+    return { page: "about", movieId: "" };
+  }
+
+  if (lower === "#lien-he" || lower === "#contact") {
+    return { page: "contact", movieId: "" };
+  }
+
   if (
     lower === "#trang-chu" ||
     lower === "#home" ||
     lower === "#dat-ve" ||
     lower === "#uu-dai" ||
-    lower === "#trai-nghiem" ||
-    lower === "#lien-he"
+    lower === "#trai-nghiem"
   ) {
     return { page: "home", movieId: "" };
   }
@@ -159,6 +168,14 @@ function App() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (page === 'showtimes' || page === 'lich-chieu') {
       setCurrentPage('showtimes'); window.location.hash = '#lich-chieu';
+    } else if (page === "about" || page === "gioi-thieu") {
+      setCurrentPage("about");
+      window.location.hash = "#gioi-thieu";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (page === "contact" || page === "lien-he") {
+      setCurrentPage("contact");
+      window.location.hash = "#lien-he";
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (page === 'seat-selection') {
       handleSelectShowtime(target);
     } else {
@@ -240,6 +257,14 @@ function App() {
         onSelectMovieAndBook={handleSelectMovieAndBook}
       />
     );
+  }
+
+  if (currentPage === "about") {
+    return <AboutPage onNavigate={handleNavigate} />;
+  }
+
+  if (currentPage === "contact") {
+    return <ContactPage onNavigate={handleNavigate} />;
   }
 
   return (

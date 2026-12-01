@@ -14,7 +14,7 @@ const NAVIGATION = [
     { label: "Phim", href: "#phim" },
     { label: "Lịch chiếu", href: "#dat-ve" },
     { label: "Giá vé & Ưu đãi", href: "#uu-dai" },
-    { label: "Giới thiệu", href: "#trai-nghiem" },
+    { label: "Giới thiệu", href: "#gioi-thieu" },
     { label: "Liên hệ", href: "#lien-he" },
 ];
 

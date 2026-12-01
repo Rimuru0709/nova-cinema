@@ -10,7 +10,7 @@ test('Main public/account/TV4 routes render without crashing; admin navigation e
   globalThis.window = { location: { hash: '', search: '' }, sessionStorage: { getItem: () => null }, localStorage: { getItem: () => null } };
   try {
     const { default: App } = await vite.ssrLoadModule('/src/App.jsx');
-    for (const hash of ['#trang-chu', '#phim', '#chi-tiet/dune', '#lich-chieu', '#chon-ghe/1', '#dang-nhap', '#dang-ky', '#tai-khoan', '#chon-combo', '#thanh-toan', '#ket-qua-vnpay/VNaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '#xac-nhan-dat-ve/NC-TEST', '#ve-cua-toi', '#admin']) {
+    for (const hash of ['#trang-chu', '#phim', '#chi-tiet/dune', '#lich-chieu', '#gioi-thieu', '#lien-he', '#chon-ghe/1', '#dang-nhap', '#dang-ky', '#tai-khoan', '#chon-combo', '#thanh-toan', '#ket-qua-vnpay/VNaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '#xac-nhan-dat-ve/NC-TEST', '#ve-cua-toi', '#admin']) {
       window.location.hash = hash;
       const html = renderToStaticMarkup(React.createElement(App));
       assert.ok(html.length > 100, `Empty render: ${hash}`);

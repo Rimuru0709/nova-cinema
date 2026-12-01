@@ -3,7 +3,7 @@ import {
   Search,
   Bell,
   Crown,
-  ShieldCheck,
+  UserRound,
   Menu,
   X,
 } from "lucide-react";
@@ -110,11 +110,11 @@ export default function SiteHeader({ activeNav = "home", onNavigate, notificatio
           </a>
 
           <a
-            href="#trai-nghiem"
+            href="#gioi-thieu"
             className={activeNav === "about" ? "is-active" : ""}
             onClick={(e) => {
               e.preventDefault();
-              handleNav("home", "#trai-nghiem");
+              handleNav("about", "#gioi-thieu");
             }}
           >
             Giới thiệu
@@ -125,7 +125,7 @@ export default function SiteHeader({ activeNav = "home", onNavigate, notificatio
             className={activeNav === "contact" ? "is-active" : ""}
             onClick={(e) => {
               e.preventDefault();
-              handleNav("home", "#lien-he");
+              handleNav("contact", "#lien-he");
             }}
           >
             Liên hệ
@@ -172,59 +172,14 @@ export default function SiteHeader({ activeNav = "home", onNavigate, notificatio
             GOLD TIER
           </a>
 
-          {/* QUẢN TRỊ ADMIN BUTTON */}
-          <button
-            type="button"
-            className="admin-badge-btn"
-            title="Khu vực quản trị rạp"
-            onClick={() => {
-              alert("Bảng điều khiển quản trị NOVA Cinema (Admin Portal)");
-            }}
+          {/* ACCOUNT BUTTON */}
+          <a
+            className="avatar-button"
+            href="#tai-khoan"
+            aria-label="Mở tài khoản cá nhân"
           >
-            <ShieldCheck size={14} />
-            <span>Quản trị Admin</span>
-          </button>
-
-          {/* USER AVATAR WITH ONLINE DOT */}
-          <div className="avatar-wrapper" style={{ position: "relative", display: "inline-block" }}>
-            <button
-              type="button"
-              className="avatar-button"
-              style={{
-                width: "36px",
-                height: "36px",
-                borderRadius: "50%",
-                padding: "1px",
-                border: "2px solid var(--gold, #ffce6d)",
-                overflow: "hidden",
-                background: "#0a1f33",
-                cursor: "pointer",
-              }}
-              title="Tài khoản VIP"
-              onClick={() => {
-                alert("Hội viên VIP Gold: Nguyễn Hoàng Long (Điểm tích lũy: 1.450 CinePoints)");
-              }}
-            >
-              <img
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&h=120&q=80"
-                alt="Avatar"
-                style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}
-              />
-            </button>
-            <span
-              style={{
-                position: "absolute",
-                bottom: "1px",
-                right: "1px",
-                width: "9px",
-                height: "9px",
-                backgroundColor: "#2ecc71",
-                borderRadius: "50%",
-                border: "1.5px solid #06192b",
-                display: "block",
-              }}
-            />
-          </div>
+            <UserRound size={18} />
+          </a>
 
           {/* MOBILE MENU TOGGLE */}
           <button
