@@ -56,10 +56,10 @@ export default function SiteFooter({ onNavigate }) {
           <div className="footer-column">
             <h3>KHÁM PHÁ & ĐIỀU KHOẢN</h3>
             <a
-              href="#trang-chu"
+              href="#gioi-thieu"
               onClick={(e) => {
                 e.preventDefault();
-                handleNav("home", "#trang-chu");
+                handleNav("about", "#gioi-thieu");
               }}
             >
               Về chúng tôi

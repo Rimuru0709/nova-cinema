@@ -507,12 +507,12 @@ export default function MovieList({ onNavigate, onSelectMovieAndBook }) {
             </a>
 
             <a
-              href="#trai-nghiem"
+              href="#gioi-thieu"
               onClick={(e) => {
                 e.preventDefault();
                 setMenuOpen(false);
-                if (onNavigate) onNavigate("home", "#trai-nghiem");
-                else window.location.hash = "#trai-nghiem";
+                if (onNavigate) onNavigate("about", "#gioi-thieu");
+                else window.location.hash = "#gioi-thieu";
               }}
             >
               Giới thiệu
@@ -523,7 +523,7 @@ export default function MovieList({ onNavigate, onSelectMovieAndBook }) {
               onClick={(e) => {
                 e.preventDefault();
                 setMenuOpen(false);
-                if (onNavigate) onNavigate("home", "#lien-he");
+                if (onNavigate) onNavigate("contact", "#lien-he");
                 else window.location.hash = "#lien-he";
               }}
             >
@@ -1144,11 +1144,11 @@ export default function MovieList({ onNavigate, onSelectMovieAndBook }) {
             <div className="footer-column">
               <h3>KHÁM PHÁ & ĐIỀU KHOẢN</h3>
               <a
-                href="#trang-chu"
+                href="#gioi-thieu"
                 onClick={(e) => {
                   e.preventDefault();
-                  if (onNavigate) onNavigate("home", "#trang-chu");
-                  else window.location.hash = "#trang-chu";
+                  if (onNavigate) onNavigate("about", "#gioi-thieu");
+                  else window.location.hash = "#gioi-thieu";
                 }}
               >
                 Về chúng tôi
