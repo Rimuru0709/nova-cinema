@@ -1,3 +1,4 @@
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 import { useEffect, useState } from 'react';
 import { vnpayApi } from './vnpayApi.js';
 import { BOOKING_KEY, CART_KEY, readSession } from '../combo/cart.js';
@@ -31,8 +32,7 @@ export default function VnpayResultPage({ reference }) {
   const data = state.data;
   const paid = data?.processingStatus === 'applied';
   const title = state.loading ? 'Đang kiểm tra kết quả…' : state.error ? 'Chưa xác minh được thanh toán' : paid ? 'Thanh toán sandbox thành công' : data?.processingStatus === 'needs_review' ? 'Giao dịch cần kiểm tra' : data?.processingStatus === 'failed' ? 'Thanh toán chưa thành công' : 'Đang chờ xác nhận từ VNPAY';
-  return <div className="combo-page checkout-page"><main className="combo-shell combo-main">
-    <a className="combo-brand" href="#trang-chu">NOVA CINEMA</a>
+  return <div className="combo-page checkout-page"><SiteHeader /><main className="combo-shell combo-main">
     <section className="checkout-card combo-panel" style={{ maxWidth: 760, margin: '40px auto' }}>
       <p className="combo-eyebrow">VNPAY SANDBOX • KHÔNG TRỪ TIỀN THẬT</p><h1>{title}</h1>
       <div role="status" aria-live="polite">
@@ -49,5 +49,5 @@ export default function VnpayResultPage({ reference }) {
       {data?.processingStatus === 'failed' && <p><a href="#thanh-toan">Quay lại thanh toán</a></p>}
       <p><a href="#ve-cua-toi">Vé của tôi và lịch sử đơn</a> · <a href="#trang-chu">Về trang chủ</a></p>
     </section>
-  </main></div>;
+  </main><SiteFooter /></div>;
 }

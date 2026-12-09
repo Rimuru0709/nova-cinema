@@ -1,23 +1,39 @@
 import {
-    Armchair, ArrowLeft, Award, CalendarDays, ChartNoAxesColumnIncreasing, ChevronDown, LayoutDashboard,
-    ChevronRight, CreditCard, Crown, Gift, Headphones, Info, LockKeyhole, LogOut, Mail,
-    MapPin, Menu, Nfc, Percent, Save, ShieldCheck, Smartphone, Star, Ticket, UserRound, Wine,
+  Armchair,
+  ArrowLeft,
+  Award,
+  CalendarDays,
+  ChartNoAxesColumnIncreasing,
+  ChevronDown,
+  LayoutDashboard,
+  ChevronRight,
+  CreditCard,
+  Crown,
+  Gift,
+  Headphones,
+  Info,
+  LockKeyhole,
+  LogOut,
+  Mail,
+  MapPin,
+  Menu,
+  Nfc,
+  Percent,
+  Save,
+  ShieldCheck,
+  Smartphone,
+  Star,
+  Ticket,
+  UserRound,
+  Wine
 } from "lucide-react";
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 
-import useProfile, { benefits, navigation, stats } from "./useProfile.jsx";
+import useProfile, { benefits, stats } from "./useProfile.jsx";
 import "./profile.css";
 
 const benefitIcons = [Armchair, Wine, Percent];
 const statNotes = ["≈ 125.000 VNĐ", "Mục tiêu: 5.0M", "+4 so với 2024"];
-
-function Brand() {
-    return (
-        <a className="np-brand" href="#trang-chu">
-            <img src="/nova-icon.png" alt="" width="44" height="44" />
-            <span><strong>NOVA CINEMA</strong><small>LUXURY EXPERIENCE</small></span>
-        </a>
-    );
-}
 
 function AccountField({ id, label, icon: Icon, hint, required, children }) {
     return (
@@ -46,53 +62,15 @@ export default function ProfilePage({ onNavigate }) {
     );
     const submitting = saving || loggingOut || changingPassword;
 
-    function followLink(event, hash) {
-        if (!onNavigate || event.ctrlKey || event.metaKey || event.shiftKey) return;
-
-        event.preventDefault();
-        onNavigate(hash === "#phim" ? "movies" : "home", hash);
-    }
-
     function scrollWithinProfile(event) {
         event.preventDefault();
         const id = event.currentTarget.hash.slice(1);
         document.getElementById(id)?.scrollIntoView({ block: "start" });
     }
 
-    function renderLinks() {
-        return navigation.map(([label, hash]) => (
-            <a key={hash} href={hash} onClick={(event) => followLink(event, hash)}>
-                {label}
-            </a>
-        ));
-    }
-
     return (
         <div className="nova-profile">
-            <header className="np-header">
-                <div className="np-wrap np-header-inner">
-                    <Brand />
-                    <nav className="np-nav" aria-label="Menu chính">{renderLinks()}</nav>
-                    <div className="np-header-actions">
-                        {isAdmin ? (
-                            <a className="np-gold-chip" href="#admin" aria-label="Mở bảng quản trị NOVA">
-                                <ShieldCheck size={16} /> BẢNG QUẢN TRỊ
-                            </a>
-                        ) : user && (
-                            <span className="np-gold-chip">
-                                <Crown size={16} /> NOVA ELITE
-                            </span>
-                        )}
-                        <a className="np-avatar" href="#tai-khoan" aria-label="Hồ sơ của tôi">
-                            <UserRound size={20} />
-                        </a>
-                        <details className="np-mobile-menu">
-                            <summary aria-label="Menu chính"><Menu size={22} /></summary>
-                            <nav aria-label="Menu trên điện thoại">{renderLinks()}</nav>
-                        </details>
-                    </div>
-                </div>
-            </header>
+            <SiteHeader onNavigate={onNavigate} isAdmin={isAdmin} />
 
             <main className="np-wrap np-main">
                 <a className="np-back" href="#trang-chu">
@@ -346,18 +324,7 @@ export default function ProfilePage({ onNavigate }) {
                 )}
             </main>
 
-            <footer className="np-footer">
-                <div className="np-wrap np-footer-grid">
-                    <div><Brand /><p>Không gian điện ảnh NOVA Cinema.</p></div>
-                    <div><h2>Khám phá</h2><a href="#phim">Danh sách phim</a><a href="#dat-ve" onClick={(event) => followLink(event, "#dat-ve")}>Lịch chiếu</a></div>
-                    {isAdmin ? (
-                        <div><h2>Quản trị</h2><a href="#quan-ly-tai-khoan">Quản lý tài khoản</a></div>
-                    ) : (
-                        <div><h2>Hội viên</h2><a href="#uu-dai" onClick={(event) => followLink(event, "#uu-dai")}>Giá vé & Ưu đãi</a></div>
-                    )}
-                    <div><h2>Hỗ trợ</h2><a href="#lien-he" onClick={(event) => followLink(event, "#lien-he")}>Liên hệ NOVA Cinema</a></div>
-                </div>
-            </footer>
+            <SiteFooter onNavigate={onNavigate} />
         </div>
     );
 }

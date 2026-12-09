@@ -81,7 +81,7 @@ function getPageAndMovieFromHash() {
 
   // Khi bấm vào Phim trên thanh điều hướng (#phim, #danh-sach-phim, #catalog): chuyển sang trang Danh sách phim
   if (
-    lower === "#phim" ||
+    lower.split("?")[0] === "#phim" ||
     lower === "#danh-sach-phim" ||
     lower === "#catalog" ||
     lower === "#movies" ||
@@ -101,7 +101,7 @@ function getPageAndMovieFromHash() {
   if (
     lower === "#trang-chu" ||
     lower === "#home" ||
-    lower === "#dat-ve" ||
+    lower === "#dat-ve-nhanh" ||
     lower === "#uu-dai" ||
     lower === "#trai-nghiem"
   ) {
@@ -114,9 +114,14 @@ function getPageAndMovieFromHash() {
 
 function safeDecode(value) { try { return decodeURIComponent(value); } catch { return ''; } }
 
+function getMovieSearch() {
+  return new URLSearchParams(window.location.hash.split("?")[1]).get("q") || "";
+}
+
 function App() {
   const initial = getPageAndMovieFromHash();
   const [currentPage, setCurrentPage] = useState(initial.page);
+  const [movieSearch, setMovieSearch] = useState(getMovieSearch);
   const [selectedMovieId, setSelectedMovieId] = useState(initial.movieId || "dune-2");
   const [selectedShowtimeId, setSelectedShowtimeId] = useState(initial.showtimeId || "");
   const [selectedMovieData, setSelectedMovieData] = useState(null);
@@ -127,6 +132,7 @@ function App() {
     function handleHashChange() {
       const state = getPageAndMovieFromHash();
       setCurrentPage(state.page);
+      setMovieSearch(getMovieSearch());
       setSelectedShowtimeId(state.showtimeId || "");
       if (state.movieId) {
         setSelectedMovieId(state.movieId);
@@ -164,7 +170,7 @@ function App() {
     } else if (page === "movies" || page === "movie-list" || page === "catalog") {
       // Khi click vào thanh Phim, chuyển sang trang Danh sách phim
       setCurrentPage("movies");
-      window.location.hash = "#phim";
+      window.location.hash = target?.startsWith("#phim?") ? target : "#phim";
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (page === 'showtimes' || page === 'lich-chieu') {
       setCurrentPage('showtimes'); window.location.hash = '#lich-chieu';
@@ -253,6 +259,8 @@ function App() {
   if (currentPage === "movies") {
     return (
       <MovieList
+        key={movieSearch}
+        initialSearch={movieSearch}
         onNavigate={handleNavigate}
         onSelectMovieAndBook={handleSelectMovieAndBook}
       />

@@ -36,6 +36,113 @@ router.get('/cinemas', async (_req, res) => {
   res.json({ success: true, data });
 });
 
+const cleanupMinutes = 15;
+const showtimeFormats = new Set(['2D', '3D', 'IMAX']);
+const vnNow = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 19);
+
+function calendarDay(value) {
+  if (typeof value !== 'string' || !/^20\d{2}-\d{2}-\d{2}$/.test(value)
+    || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) {
+    fail('Ngày chiếu không hợp lệ.');
+  }
+  return value;
+}
+
+router.get('/screening-options', async (_req, res) => {
+  const [[cinemas], [rooms], [movies]] = await Promise.all([
+    pool.query('SELECT id, name FROM cinemas WHERE is_active = TRUE ORDER BY name'),
+    pool.query(`SELECT r.id, r.name, r.capacity, r.cinema_id AS cinemaId
+                FROM rooms r JOIN cinemas c ON c.id = r.cinema_id
+                WHERE r.is_active = TRUE AND c.is_active = TRUE ORDER BY r.name`),
+    pool.query(`SELECT id, title, duration_minutes AS duration, age_rating AS ageRating, status,
+                      country, genre, poster_url AS poster
+                FROM movies WHERE is_visible = TRUE ORDER BY title`),
+  ]);
+  res.json({ success: true, data: { cinemas, rooms, movies } });
+});
+
+router.get('/screenings', async (req, res) => {
+  const date = calendarDay(req.query.date);
+  const cinemaId = positiveInt(req.query.cinemaId);
+  if (!cinemaId) fail('Vui lòng chọn cụm rạp.');
+  const [data] = await pool.execute(
+    `SELECT s.id, s.movie_id AS movieId, m.title, s.room_id AS roomId,
+            DATE_FORMAT(s.starts_at, '%Y-%m-%dT%H:%i:%s') AS startsAt,
+            DATE_FORMAT(s.ends_at, '%Y-%m-%dT%H:%i:%s') AS endsAt,
+            s.base_price AS price, s.format, s.status,
+            (SELECT COUNT(*) FROM showtime_seats ss WHERE ss.showtime_id = s.id) AS seats,
+            (SELECT COUNT(*) FROM showtime_seats ss WHERE ss.showtime_id = s.id AND ss.state = 'booked') AS booked
+     FROM showtimes s JOIN movies m ON m.id = s.movie_id JOIN rooms r ON r.id = s.room_id
+     WHERE r.cinema_id = ? AND r.is_active = TRUE
+       AND s.starts_at < DATE_ADD(?, INTERVAL 1 DAY) AND s.ends_at > ?
+     ORDER BY s.starts_at, s.id`,
+    [cinemaId, date, date],
+  );
+  res.json({ success: true, data });
+});
+
+router.post('/screenings', async (req, res) => {
+  const origin = req.get('origin');
+  if (origin && origin !== (process.env.CLIENT_URL || 'http://localhost:5173')) {
+    fail('Địa chỉ gửi yêu cầu không được phép.', 403);
+  }
+  if (!req.is('application/json')) fail('Yêu cầu phải gửi JSON.', 415);
+  const { movieId, roomId: rawRoom, date: rawDate, time, price, format } = req.body ?? {};
+  const date = calendarDay(rawDate);
+  const roomId = positiveInt(rawRoom);
+  if (!roomId || typeof movieId !== 'string' || !movieId || movieId.length > 64
+    || typeof time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)
+    || !Number.isSafeInteger(price) || price < 0 || price > 1000000000
+    || !showtimeFormats.has(format)) fail('Vui lòng kiểm tra phim, phòng, giờ chiếu, định dạng và giá vé.');
+
+  const startsAt = `${date}T${time}:00`;
+  if (startsAt <= vnNow()) fail('Suất chiếu mới phải bắt đầu trong tương lai.');
+  const db = await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    // Serialize changes to the same room through this endpoint.
+    const [[room]] = await db.execute(
+      `SELECT r.id FROM rooms r JOIN cinemas c ON c.id = r.cinema_id
+       WHERE r.id = ? AND r.is_active = TRUE AND c.is_active = TRUE FOR UPDATE`,
+      [roomId],
+    );
+    if (!room) fail('Phòng chiếu không còn hoạt động.', 404);
+    const [[movie]] = await db.execute(
+      `SELECT duration_minutes AS duration FROM movies
+       WHERE id = ? AND is_visible = TRUE AND status IN ('now_showing','coming_soon')
+         AND release_date <= ? FOR SHARE`, [movieId, date],
+    );
+    if (!movie || Number(movie.duration) <= 0) fail('Phim không khả dụng vào ngày chọn.');
+    const endsAt = new Date(Date.parse(startsAt + 'Z') + Number(movie.duration) * 60000).toISOString().slice(0, 19);
+    const [[conflict]] = await db.execute(
+      `SELECT id FROM showtimes WHERE room_id = ? AND status = 'scheduled'
+       AND starts_at < TIMESTAMPADD(MINUTE, ?, ?)
+       AND ends_at > TIMESTAMPADD(MINUTE, ?, ?) LIMIT 1 FOR UPDATE`,
+      [roomId, cleanupMinutes, endsAt, -cleanupMinutes, startsAt],
+    );
+    if (conflict) fail('Trùng suất chiếu hoặc chưa đủ 15 phút dọn phòng.', 409);
+    const [created] = await db.execute(
+      'INSERT INTO showtimes (movie_id, room_id, starts_at, ends_at, base_price, format) VALUES (?, ?, ?, ?, ?, ?)',
+      [movieId, roomId, startsAt, endsAt, price, format],
+    );
+    const [inventory] = await db.execute(
+      `INSERT INTO showtime_seats (showtime_id, seat_id, room_id, price)
+       SELECT ?, id, room_id, ? + CASE WHEN seat_type = 'vip' THEN 20000 ELSE 0 END
+       FROM seats WHERE room_id = ? AND is_active = TRUE`,
+      [created.insertId, price, roomId],
+    );
+    if (!inventory.affectedRows) fail('Phòng chưa có ghế hoạt động.');
+    await db.commit();
+    res.status(201).json({ success: true, data: { id: created.insertId, seats: inventory.affectedRows } });
+  } catch (error) {
+    await db.rollback();
+    if (error.code === 'ER_DUP_ENTRY') fail('Phòng đã có suất vào giờ này.', 409);
+    throw error;
+  } finally {
+    db.release();
+  }
+});
+
 router.get('/overview', async (req, res) => {
   await cleanExpiredHolds();
   const { clauses, params } = filters(req.query, 'b.paid_at');

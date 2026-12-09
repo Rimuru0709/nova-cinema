@@ -1,5 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronRight, Clapperboard, Clock3, CreditCard, FlaskConical, Info, MapPin, Popcorn, ReceiptText, RefreshCw, Ticket, UserRound, Wallet, XCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Clapperboard,
+  Clock3,
+  CreditCard,
+  FlaskConical,
+  Info,
+  MapPin,
+  Popcorn,
+  ReceiptText,
+  RefreshCw,
+  Ticket,
+  UserRound,
+  Wallet,
+  XCircle
+} from 'lucide-react';
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 import { BOOKING_KEY, CART_KEY, cleanCart, normalizeProducts, readSession, writeSession } from '../combo/cart.js';
 import { DEMO_KEY, canSimulatePayment, checkoutTotals, createDemoBooking, remainingSeconds, resolveBooking } from './checkout.js';
 import { CONFIRMATION_KEY, sameBooking, saveSimulation, validConfirmation } from '../confirmation/confirmation.js';
@@ -159,11 +179,7 @@ export default function CheckoutPage() {
   function retryCatalog() { setCatalog({ status: 'loading', products: [], error: '' }); setAttempt((value) => value + 1); setResult(null); }
 
   return <div className="combo-page checkout-page">
-    <header className="combo-header"><div className="combo-shell combo-header-inner">
-      <a href="#trang-chu" className="combo-brand"><span className="combo-brand-symbol"><Clapperboard size={25} /></span><span>NOVA CINEMA<small>LUXURY EXPERIENCE</small></span></a>
-      <nav aria-label="Điều hướng chính"><a href="#trang-chu">Trang chủ</a><a href="#phim">Phim</a><a href="#dat-ve">Lịch chiếu</a><a href="#chon-combo">Bắp nước & Combo</a></nav>
-      <span className="checkout-mode"><FlaskConical size={15} /> Thanh toán thử nghiệm</span>
-    </div></header>
+    <SiteHeader />
     <main className="combo-shell combo-main">
       <div className="combo-breadcrumb"><a href="#trang-chu">Trang chủ</a><ChevronRight size={13} /><a href="#chon-combo">Chọn combo</a><ChevronRight size={13} /><span>Thanh toán</span></div>
       <div className="combo-title-row"><div><p className="combo-eyebrow"><Ticket size={15} /> HOÀN TẤT TRẢI NGHIỆM ĐIỆN ẢNH</p><h1>Xác nhận & <span>Thanh toán vé</span></h1><p className="combo-subtitle">Kiểm tra thông tin và lựa chọn phương thức thanh toán.</p></div>
@@ -205,6 +221,6 @@ export default function CheckoutPage() {
         </aside>
       </form>}
     </main>
-    <footer className="combo-footer"><div className="combo-shell"><div><a className="combo-brand" href="#trang-chu"><Clapperboard size={24} /><span>NOVA CINEMA<small>LUXURY EXPERIENCE</small></span></a><p>Thưởng thức điện ảnh theo cách của bạn.</p></div><nav aria-label="Liên kết cuối trang"><a href="#phim">Khám phá phim</a><a href="#chon-combo">Bắp nước & Combo</a><a href="#lien-he">Liên hệ & hỗ trợ</a></nav><small>© {new Date().getFullYear()} NOVA CINEMA</small></div></footer>
+    <SiteFooter />
   </div>;
 }

@@ -1,5 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Clock3, Clapperboard, CupSoda, Info, Minus, Plus, Popcorn, RefreshCw, Search, ShoppingBag, Ticket, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Clock3,
+  Clapperboard,
+  CupSoda,
+  Info,
+  Minus,
+  Plus,
+  Popcorn,
+  RefreshCw,
+  Search,
+  ShoppingBag,
+  Ticket,
+  Trash2
+} from 'lucide-react';
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 import { BOOKING_KEY, CART_KEY, DRAFT_KEY, MAX_QUANTITY, bookingContext, cartLines, cleanCart, normalizeProducts, readSession, writeSession } from './cart.js';
 import './combo.css';
 
@@ -96,11 +114,7 @@ export default function ComboPage({ review = false }) {
   }
 
   return <div className="combo-page">
-    <header className="combo-header"><div className="combo-shell combo-header-inner">
-      <a href="#trang-chu" className="combo-brand"><span className="combo-brand-symbol"><Clapperboard size={25} /></span><span>NOVA CINEMA<small>LUXURY EXPERIENCE</small></span></a>
-      <nav aria-label="Điều hướng chính"><a href="#trang-chu">Trang chủ</a><a href="#phim">Phim</a><a href="#dat-ve">Lịch chiếu</a><a href="#chon-combo" aria-current="page">Bắp nước & Combo</a></nav>
-      <a href="#phim" className="combo-browse"><Ticket size={17} /> Khám phá phim</a>
-    </div></header>
+    <SiteHeader />
     <main className="combo-shell combo-main">
       <div className="combo-breadcrumb"><a href="#trang-chu">Trang chủ</a><ChevronRight size={13} /><span>Đặt vé</span><ChevronRight size={13} /><span>{review ? 'Xem lại lựa chọn' : 'Chọn combo'}</span></div>
       <div className="combo-title-row"><div><p className="combo-eyebrow"><Popcorn size={15} /> THÊM HƯƠNG VỊ CHO TRẢI NGHIỆM</p><h1 ref={heading} tabIndex={-1}>{review ? 'Lựa chọn của bạn' : <>Bắp nước <span>& Combo</span></>}</h1><p className="combo-subtitle">{review ? 'Kiểm tra các món đã chọn trước bước thanh toán.' : 'Một chút giòn tan, một ngụm mát lạnh. Trọn vẹn từng thước phim.'}</p></div>
@@ -144,6 +158,6 @@ export default function ComboPage({ review = false }) {
       </aside></div>
       <div className="combo-service-strip"><span><Popcorn size={22} /><span><strong>Thêm vị ngon</strong><small>Bắp rang & nước uống yêu thích</small></span></span><span><ShoppingBag size={22} /><span><strong>Lựa chọn linh hoạt</strong><small>Có thể bỏ qua nếu không có nhu cầu</small></span></span><span><Ticket size={22} /><span><strong>Trọn vẹn trải nghiệm</strong><small>Tất cả lựa chọn trong một đơn</small></span></span></div>
     </main>
-    <footer className="combo-footer"><div className="combo-shell"><div><a className="combo-brand" href="#trang-chu"><Clapperboard size={24} /><span>NOVA CINEMA<small>LUXURY EXPERIENCE</small></span></a><p>Thưởng thức điện ảnh theo cách của bạn.</p></div><nav aria-label="Liên kết cuối trang"><a href="#phim">Khám phá phim</a><a href="#dat-ve">Lịch chiếu</a><a href="#lien-he">Liên hệ & hỗ trợ</a></nav><small>© {new Date().getFullYear()} NOVA CINEMA</small></div></footer>
+    <SiteFooter />
   </div>;
 }
