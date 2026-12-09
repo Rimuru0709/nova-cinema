@@ -26,30 +26,6 @@
   content: none !important;
 }
 
-/* Gold Tier Pill Button */
-.gold-tier {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 15px;
-  border: 1px solid rgba(255, 206, 109, 0.38);
-  border-radius: 999px;
-  color: #ffce6d;
-  background: rgba(255, 206, 109, 0.08);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.gold-tier:hover {
-  background: rgba(255, 206, 109, 0.16);
-  border-color: #ffce6d;
-  box-shadow: 0 0 14px rgba(255, 206, 109, 0.3);
-}
-
 /* Admin pill button in header */
 .admin-badge-btn {
   display: inline-flex;

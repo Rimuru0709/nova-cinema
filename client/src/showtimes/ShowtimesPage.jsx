@@ -1,7 +1,10 @@
-import { useState, useEffect } from 'react';
-import { MapPin, CalendarDays, Clock } from 'lucide-react';
-import SiteHeader from '../components/SiteHeader.jsx';
-import SiteFooter from '../components/SiteFooter.jsx';
+import { useState, useEffect, useLayoutEffect } from 'react';
+import {
+  MapPin,
+  CalendarDays,
+  Clock
+} from 'lucide-react';
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 import './showtimesPage.css';
 const dayKey = date => new Date(date.getTime() + 7 * 3600000).toISOString().slice(0,10);
 export default function ShowtimesPage({ onNavigate, onSelectShowtime }) {
@@ -16,6 +19,11 @@ export default function ShowtimesPage({ onNavigate, onSelectShowtime }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([fetch('/api/cinemas', { signal: controller.signal }), fetch('/api/showtimes?' + new URLSearchParams({ date, ...(cinema && { cinemaId: cinema }), ...(time && { time }) }), { signal: controller.signal, cache: 'no-store' })])

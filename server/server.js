@@ -188,7 +188,7 @@ setInterval(async () => {
 }, 10000).unref();
 
 // Khởi động server
-app.listen(PORT, async () => {
+app.listen(PORT, '127.0.0.1', async () => {
     console.log(`🚀 Server Nova Cinema đang chạy tại http://localhost:${PORT}`);
     await testConnection();
 });

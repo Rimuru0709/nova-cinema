@@ -1,5 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, Clapperboard, Copy, FlaskConical, Home, Info, MapPin, Popcorn, ReceiptText, RefreshCw, Ticket, UserRound, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Clapperboard,
+  Copy,
+  Home,
+  Info,
+  MapPin,
+  Popcorn,
+  ReceiptText,
+  RefreshCw,
+  Ticket,
+  UserRound,
+  Wallet
+} from 'lucide-react';
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 import { readSession } from '../combo/cart.js';
 import { DEMO_KEY } from '../checkout/checkout.js';
 import { CONFIRMATION_KEY, validConfirmation } from './confirmation.js';
@@ -29,7 +46,7 @@ export default function ConfirmationPage() {
   const booking = receipt?.booking;
 
   return <div className="combo-page confirmation-page">
-    <header className="combo-header"><div className="combo-shell combo-header-inner"><a className="combo-brand" href="#trang-chu"><span className="combo-brand-symbol"><Clapperboard size={25} /></span><span>NOVA CINEMA<small>LUXURY EXPERIENCE</small></span></a><nav aria-label="Điều hướng chính"><a href="#trang-chu">Trang chủ</a><a href="#phim">Phim</a><a href="#chon-combo">Bắp nước & Combo</a></nav><span className="confirmation-demo-badge"><FlaskConical size={15} /> Bản mô phỏng</span></div></header>
+    <SiteHeader />
     <main className="combo-shell combo-main">
       <div className="combo-breadcrumb"><a href="#trang-chu">Trang chủ</a><ChevronRight size={13} /><span>Đặt vé</span><ChevronRight size={13} /><span>Xác nhận</span></div>
       {!receipt ? <section className="confirmation-empty combo-panel"><Info size={38} /><h1 ref={heading} tabIndex={-1}>Chưa có xác nhận đặt vé</h1><p>Bạn cần hoàn tất thanh toán mô phỏng thành công trước. Nếu dữ liệu phiên đã bị xóa hoặc không hợp lệ, hãy thử lại luồng đặt vé.</p><a className="combo-primary" href="#chon-combo">Bắt đầu từ chọn combo <ArrowRight size={17} /></a></section> : <>
@@ -49,6 +66,6 @@ export default function ConfirmationPage() {
         </aside></div>
         <div className="confirmation-footnote"><Info size={20} /><p>Xác nhận này chỉ được lưu trong phiên trình duyệt hiện tại. Tải lại trang vẫn xem được; đóng phiên có thể mất dữ liệu. Đơn mẫu tách biệt với đơn được lưu trong tài khoản.</p></div>
       </>}
-    </main><footer className="combo-footer"><div className="combo-shell"><a href="#trang-chu" className="combo-brand"><Clapperboard size={24} /><span>NOVA CINEMA<small>LUXURY EXPERIENCE</small></span></a><small>ĐIỆN ẢNH • TRẢI NGHIỆM • CẢM XÚC</small></div></footer>
+    </main><SiteFooter />
   </div>;
 }

@@ -5,9 +5,7 @@ import {
   Search,
   Bell,
   Crown,
-  UserRound,
   ShieldCheck,
-  Menu,
   X,
   Star,
   Clock,
@@ -23,14 +21,10 @@ import {
   Check,
   Armchair,
   Wine,
-  Phone,
-  Mail,
-  CreditCard,
-  Wallet,
-  QrCode,
   BadgeCheck,
-  Play,
+  Play
 } from "lucide-react";
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 
 import {
   MOVIES_DATA,
@@ -50,16 +44,15 @@ function normalize(str) {
     .replace(/đ/g, "d");
 }
 
-export default function MovieList({ onNavigate, onSelectMovieAndBook }) {
+export default function MovieList({ initialSearch = "", onNavigate, onSelectMovieAndBook }) {
   // Navigation & UI States
-  const [menuOpen, setMenuOpen] = useState(false);
   const [modal, setModal] = useState(null);
   const [interestedIds, setInterestedIds] = useState([]);
   const searchInputRef = useRef(null);
 
   // Filter States
   const [statusTab, setStatusTab] = useState("now_showing"); // 'now_showing' | 'coming_soon'
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [sortOption, setSortOption] = useState("popular");
   const [formatFilter, setFormatFilter] = useState("all");
   const [genreFilter, setGenreFilter] = useState("all");
@@ -426,163 +419,14 @@ export default function MovieList({ onNavigate, onSelectMovieAndBook }) {
       {/* =====================================================
           SITE HEADER
           ===================================================== */}
-      <header className="site-header">
-        <div className="container header-inner">
-          {/* Logo Brand */}
-          <a
-            className="brand"
-            href="#trang-chu"
-            onClick={(e) => {
-              e.preventDefault();
-              if (onNavigate) onNavigate("home", "#trang-chu");
-              else window.location.hash = "#trang-chu";
-            }}
-            aria-label="Nova Cinema trang chủ"
-          >
-            <span className="brand-symbol">
-              <img
-                src="/nova-icon.png"
-                alt="Nova Cinema Logo"
-                className="brand-icon-img"
-              />
-            </span>
-            <span className="brand-text">
-              <strong>NOVA CINEMA</strong>
-              <small>LUXURY EXPERIENCE</small>
-            </span>
-          </a>
-
-          {/* Navigation Bar */}
-          <nav
-            id="main-navigation"
-            className={`main-nav ${menuOpen ? "is-open" : ""}`}
-            aria-label="Menu chính"
-          >
-            <a
-              href="#trang-chu"
-              onClick={(e) => {
-                e.preventDefault();
-                setMenuOpen(false);
-                if (onNavigate) onNavigate("home", "#trang-chu");
-                else window.location.hash = "#trang-chu";
-              }}
-            >
-              Trang chủ
-            </a>
-
-            {/* Phim: đang ở trang Danh sách phim, cuộn lên đầu */}
-            <a
-              href="#phim"
-              onClick={(e) => {
-                e.preventDefault();
-                setMenuOpen(false);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-            >
-              Phim
-            </a>
-
-            <a
-              href="#dat-ve"
-              onClick={(e) => {
-                e.preventDefault();
-                setMenuOpen(false);
-                if (onNavigate) onNavigate("home", "#dat-ve");
-                else window.location.hash = "#dat-ve";
-              }}
-            >
-              Lịch chiếu
-            </a>
-
-            <a
-              href="#uu-dai"
-              onClick={(e) => {
-                e.preventDefault();
-                setMenuOpen(false);
-                if (onNavigate) onNavigate("home", "#uu-dai");
-                else window.location.hash = "#uu-dai";
-              }}
-            >
-              Giá vé & Ưu đãi
-            </a>
-
-            <a
-              href="#gioi-thieu"
-              onClick={(e) => {
-                e.preventDefault();
-                setMenuOpen(false);
-                if (onNavigate) onNavigate("about", "#gioi-thieu");
-                else window.location.hash = "#gioi-thieu";
-              }}
-            >
-              Giới thiệu
-            </a>
-
-            <a
-              href="#lien-he"
-              onClick={(e) => {
-                e.preventDefault();
-                setMenuOpen(false);
-                if (onNavigate) onNavigate("contact", "#lien-he");
-                else window.location.hash = "#lien-he";
-              }}
-            >
-              Liên hệ
-            </a>
-          </nav>
-
-          {/* Header Action Buttons */}
-          <div className="header-actions">
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Tìm kiếm phim"
-              onClick={() => searchInputRef.current?.focus()}
-            >
-              <Search size={18} />
-            </button>
-
-            <button
-              type="button"
-              className="icon-button notification-button"
-              aria-label="Xem phim đang quan tâm"
-              onClick={openInterestedModal}
-            >
-              <Bell size={18} />
-              {interestedIds.length > 0 && (
-                <span className="notification-count">{interestedIds.length}</span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              className="gold-tier"
-              onClick={openVipModal}
-            >
-              <Crown size={14} />
-              GOLD TIER
-            </button>
-
-            <button
-              type="button"
-              className="avatar-button"
-              aria-label="Xem thông tin hội viên"
-              onClick={openVipModal}
-            >
-              <UserRound size={18} />
-            </button>
-
-            <button
-              type="button"
-              className="icon-button menu-toggle"
-              aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
-              onClick={() => setMenuOpen((v) => !v)}
-            >
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
-          </div>
-        </div>
-      </header>
+      <SiteHeader
+        activeNav="movies"
+        onNavigate={onNavigate}
+        onSearch={() => searchInputRef.current?.focus()}
+        onNotifications={openInterestedModal}
+        notificationCount={interestedIds.length}
+        onGoldTier={openVipModal}
+      />
 
       {/* =====================================================
           MAIN CONTENT AREA
@@ -1111,143 +955,11 @@ export default function MovieList({ onNavigate, onSelectMovieAndBook }) {
       {/* =====================================================
           SITE FOOTER
           ===================================================== */}
-      <footer className="site-footer" id="lien-he">
-        <div className="container">
-          <div className="footer-grid">
-            <div className="footer-brand">
-              <div className="footer-brand-header">
-                <span className="footer-brand-symbol">
-                  <img
-                    src="/nova-icon.png"
-                    alt="NOVA CINEMA"
-                    className="footer-brand-img"
-                  />
-                </span>
-                <div className="footer-brand-title">
-                  <span>NOVA</span>
-                  <span>CINEMA</span>
-                </div>
-              </div>
-
-              <p>
-                Đẳng cấp điện ảnh thượng lưu. Tận hưởng không gian
-                trình chiếu IMAX Laser, Dolby Atmos chuẩn quốc tế cùng
-                đặc quyền ẩm thực VIP Lounge thượng hạng.
-              </p>
-
-              <div className="footer-badge">
-                <BadgeCheck size={18} className="footer-badge-icon" />
-                <span>Chứng nhận tiêu chuẩn rạp VIP 2025</span>
-              </div>
-            </div>
-
-            <div className="footer-column">
-              <h3>KHÁM PHÁ & ĐIỀU KHOẢN</h3>
-              <a
-                href="#gioi-thieu"
-                onClick={(e) => {
-                  e.preventDefault();
-                  if (onNavigate) onNavigate("about", "#gioi-thieu");
-                  else window.location.hash = "#gioi-thieu";
-                }}
-              >
-                Về chúng tôi
-              </a>
-              <a
-                href="#uu-dai"
-                onClick={(e) => {
-                  e.preventDefault();
-                  openVipModal();
-                }}
-              >
-                Quy định thành viên VIP
-              </a>
-              <a
-                href="#dieu-khoan"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setModal({
-                    title: "Chính sách bảo mật",
-                    content: (
-                      <p>
-                        NOVA Cinema cam kết bảo mật tuyệt đối thông tin khách hàng và thông tin thanh toán theo chuẩn quốc tế.
-                      </p>
-                    ),
-                  });
-                }}
-              >
-                Chính sách bảo mật
-              </a>
-              <a
-                href="#dieu-khoan"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setModal({
-                    title: "Điều khoản dịch vụ",
-                    content: (
-                      <p>
-                        Quy định về việc đặt vé, đổi trả vé và sử dụng dịch vụ tại hệ thống rạp NOVA Cinema.
-                      </p>
-                    ),
-                  });
-                }}
-              >
-                Điều khoản dịch vụ
-              </a>
-            </div>
-
-            <div className="footer-column">
-              <h3>HỆ THỐNG CỤM RẠP NOVA</h3>
-              <div className="cinema-address">
-                <strong>NOVA Landmark 81</strong>
-                <span>Tầng B1, TTTM Vincom Landmark 81, TP. HCM</span>
-              </div>
-              <div className="cinema-address">
-                <strong>NOVA Westlake</strong>
-                <span>Tầng 4, Lotte Mall West Lake, Tây Hồ, Hà Nội</span>
-              </div>
-              <div className="cinema-address">
-                <strong>NOVA Vincom Bà Triệu</strong>
-                <span>Tầng 6, Tháp B, 191 Bà Triệu, Hai Bà Trưng, Hà Nội</span>
-              </div>
-            </div>
-
-            <div className="footer-column">
-              <h3>LIÊN HỆ & HỖ TRỢ</h3>
-              <div className="footer-contact-item">
-                <Phone size={18} className="footer-contact-icon" />
-                <div className="footer-contact-text">
-                  <span className="contact-label">Hotline Chăm sóc VIP (24/7)</span>
-                  <strong className="contact-phone">1900 6868</strong>
-                </div>
-              </div>
-
-              <div className="footer-contact-item">
-                <Mail size={18} className="footer-contact-icon" />
-                <span className="contact-value">contact@novacinema.vn</span>
-              </div>
-
-              <div className="footer-contact-item">
-                <Clock size={18} className="footer-contact-icon" />
-                <span className="contact-value">08:00 - 24:00 hàng ngày</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="footer-bottom">
-            <p>© 2025 NOVA CINEMA JSC. All rights reserved. Trải nghiệm điện ảnh chuẩn Hoàng gia.</p>
-
-            <div className="footer-safe-payment">
-              <span>Thanh toán an toàn:</span>
-              <div className="payment-mini-icons">
-                <CreditCard size={18} />
-                <Wallet size={18} />
-                <QrCode size={18} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter
+        onNavigate={onNavigate}
+        onMembership={openVipModal}
+        onPolicy={(_, title, message) => setModal({ title, content: <p>{message}</p> })}
+      />
 
       {/* =====================================================
           MODAL

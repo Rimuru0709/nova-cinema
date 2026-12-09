@@ -2,12 +2,10 @@ import { useState, useEffect, useRef } from "react";
 
 
 import {
-  Menu,
   X,
   Search,
   Bell,
   Crown,
-  UserRound,
   Ticket,
   Play,
   ArrowRight,
@@ -18,45 +16,16 @@ import {
   Clapperboard,
   Monitor,
   Gem,
-  Phone,
-  Mail,
   CreditCard,
   Check,
-  ShieldCheck,
   Tag,
-  BadgeCheck,
   CheckCircle2,
-  Wallet,
-  QrCode,
-  Volume2,
+  Volume2
 } from "lucide-react";
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 
 import useHome from "./useHome.jsx";
 import "./home.css";
-
-// Logo Nova Cinema
-function Brand({ className = "" }) {
-  return (
-    <a
-      className={`brand ${className}`}
-      href="#trang-chu"
-      aria-label="Nova Cinema trang chủ"
-    >
-      <span className="brand-symbol">
-        <img
-          src="/nova-icon.png"
-          alt="Nova Cinema Logo"
-          className="brand-icon-img"
-        />
-      </span>
-
-      <span className="brand-text">
-        <strong>NOVA CINEMA</strong>
-        <small>LUXURY EXPERIENCE</small>
-      </span>
-    </a>
-  );
-}
 
 // Cửa sổ thông tin
 function Modal({ title, children, onClose }) {
@@ -155,10 +124,6 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
     trailerUrl,
     hideBrokenImage,
 
-    menuOpen,
-    setMenuOpen,
-    searchOpen,
-    setSearchOpen,
     query,
     setQuery,
     activeFilter,
@@ -186,8 +151,6 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
     showtimesError,
     retryShowtimes,
 
-    closeMenu,
-    chooseMovie,
     showMovieDetail,
     previewBooking,
     toggleInterest,
@@ -201,149 +164,27 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
     }
   }, [selectedMovieIdFromParent, setSelectedMovieId]);
 
+  useEffect(() => {
+    if (window.location.hash.toLowerCase() === "#dat-ve-nhanh") {
+      const frame = requestAnimationFrame(() => {
+        document.getElementById("dat-ve-nhanh")?.scrollIntoView({ block: "start" });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, []);
+
   return (
     <>
       {/* HEADER */}
-      <header className="site-header">
-        <div className="container header-inner">
-          <Brand />
-
-          <nav
-            id="main-navigation"
-            className={`main-nav ${menuOpen ? "is-open" : ""}`}
-            aria-label="Menu chính"
-          >
-            <a href="#trang-chu" onClick={closeMenu}>
-              Trang chủ
-            </a>
-
-            <a
-              href="#phim"
-              onClick={(e) => {
-                e.preventDefault();
-                closeMenu();
-                if (onNavigate) {
-                  onNavigate("movies");
-                } else {
-                  window.location.hash = "#phim";
-                }
-              }}
-            >
-              Phim
-            </a>
-
-            <a href="#dat-ve" onClick={closeMenu}>
-              Lịch chiếu
-            </a>
-
-            <a href="#chon-combo" onClick={closeMenu}>
-              Bắp nước
-            </a>
-
-            <a href="#ve-cua-toi" onClick={closeMenu}>
-              Vé của tôi
-            </a>
-
-            <a href="#uu-dai" onClick={closeMenu}>
-              Giá vé & Ưu đãi
-            </a>
-
-            <a href="#gioi-thieu" onClick={closeMenu}>
-              Giới thiệu
-            </a>
-
-            <a href="#lien-he" onClick={closeMenu}>
-              Liên hệ
-            </a>
-          </nav>
-
-          <div className="header-actions">
-            {isAdmin && <a className="home-admin-preview" href="#admin" aria-label="Mở trang quản trị" title="Mở bảng quản trị">
-              <ShieldCheck size={16} />
-              <span>Quản trị</span>
-            </a>}
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Tìm kiếm phim"
-              aria-expanded={searchOpen}
-              aria-controls="movie-search"
-              onClick={() => {
-                setSearchOpen((current) => !current);
-                setMenuOpen(false);
-              }}
-            >
-              <Search size={18} />
-            </button>
-
-            <button
-              type="button"
-              className="icon-button notification-button"
-              aria-label="Xem phim đang quan tâm"
-              onClick={showNotifications}
-            >
-              <Bell size={18} />
-
-              {interestedMovies.length > 0 && (
-                <span className="notification-count">
-                  {interestedMovies.length}
-                </span>
-              )}
-            </button>
-
-            <a className="gold-tier" href="#uu-dai">
-              <Crown size={14} />
-              GOLD TIER
-            </a>
-
-            <a
-              className="avatar-button"
-              href="#tai-khoan"
-              aria-label="Mở tài khoản cá nhân"
-            >
-              <UserRound size={18} />
-            </a>
-
-            <button
-              type="button"
-              className="icon-button menu-toggle"
-              aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
-              aria-expanded={menuOpen}
-              aria-controls="main-navigation"
-              onClick={() => {
-                setMenuOpen((current) => !current);
-                setSearchOpen(false);
-              }}
-            >
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
-          </div>
-        </div>
-
-        {searchOpen && (
-          <div className="search-panel" id="movie-search">
-            <div className="container search-inner">
-              <Search size={20} />
-
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Tìm tên phim bạn muốn xem..."
-                aria-label="Tên phim cần tìm"
-              />
-
-              <a
-                className="button button-gold"
-                href="#phim-dang-chieu"
-                onClick={() => setSearchOpen(false)}
-              >
-                Tìm phim
-              </a>
-            </div>
-          </div>
-        )}
-      </header>
+      <SiteHeader
+        activeNav="home"
+        onNavigate={onNavigate}
+        isAdmin={isAdmin}
+        onNotifications={showNotifications}
+        notificationCount={interestedMovies.length}
+        searchValue={query}
+        onSearchChange={setQuery}
+      />
 
       <main>
         {/* BANNER */}
@@ -394,14 +235,13 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
                   </p>
 
                   <div className="hero-action-row">
-                    <button
+                    <a
                       className="hero-cta-btn"
-                      type="button"
-                      onClick={() => chooseMovie(featuredMovie)}
+                      href="#lich-chieu"
                     >
                       <Ticket size={15} />
                       <span>ĐẶT VÉ NGAY</span>
-                    </button>
+                    </a>
 
                     <a
                       className="hero-trailer-btn"
@@ -450,7 +290,7 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
         </section>
 
         {/* ĐẶT VÉ NHANH */}
-        <div className="container booking-wrapper" id="dat-ve">
+        <section className="container booking-wrapper" id="dat-ve-nhanh" aria-label="Đặt vé nhanh" tabIndex={-1}>
           <form
             className="quick-booking"
             onSubmit={(e) => {
@@ -517,19 +357,14 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
                 3. CHỌN NGÀY CHIẾU
               </span>
 
-              <div className="booking-date-container">
-                <span className="booking-date-text">
-                  {date === getToday() ? `Hôm nay • ${formatDate(date)}` : formatDate(date)}
-                </span>
-                <input
-                  type="date"
-                  min={getToday()}
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                  required
-                  className="booking-date-hidden"
-                />
-              </div>
+              <input
+                type="date"
+                min={getToday()}
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+                required
+                className="booking-date-input"
+              />
             </label>
 
             <label className="booking-field">
@@ -569,7 +404,7 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
               </>
             ) : showtimesLoading ? "Đang tải lịch chiếu…" : selectedMovieId && cinema && date && !showtimes.length ? "Không có suất chiếu còn mở cho lựa chọn này. Bạn có thể chọn ngày, rạp hoặc phim khác." : null}
           </div>
-        </div>
+        </section>
 
         {/* PHIM ĐANG CHIẾU */}
         <section className="section" id="phim-dang-chieu">
@@ -669,14 +504,10 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
                       </p>
 
                       <div className="movie-actions">
-                        <button
-                          className="button button-gold"
-                          type="button"
-                          onClick={() => chooseMovie(movie)}
-                        >
+                        <a className="button button-gold" href="#lich-chieu">
                           <Ticket size={15} />
                           Đặt vé
-                        </button>
+                        </a>
 
                         <button
                           className="button button-dark"
@@ -910,7 +741,6 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
                   <a
                     className="button button-gold"
                     href="#dang-ky"
-                    onClick={closeMenu}
                   >
                     ĐĂNG KÝ THÀNH VIÊN VIP
                   </a>
@@ -939,18 +769,6 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
                   <span className="offer-tag">HOT</span>
                 </div>
 
-                <div className="offer-card">
-                  <span className="offer-icon">
-                    <CreditCard size={22} />
-                  </span>
-
-                  <div>
-                    <h3>Vietcombank Signature</h3>
-                    <p>Mua 1 Tặng 1 Combo bắp nước VIP</p>
-                  </div>
-
-                  <span className="offer-tag">VOUCHER</span>
-                </div>
 
                 <div className="offer-card">
                   <span className="offer-icon">
@@ -971,94 +789,12 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
       </main>
 
       {/* FOOTER */}
-      <footer className="site-footer" id="lien-he">
-        <div className="container">
-          <div className="footer-grid">
-            <div className="footer-brand">
-              <div className="footer-brand-header">
-                <span className="footer-brand-symbol">
-                  <img
-                    src="/nova-icon.png"
-                    alt="NOVA CINEMA"
-                    className="footer-brand-img"
-                  />
-                </span>
-                <div className="footer-brand-title">
-                  <span>NOVA</span>
-                  <span>CINEMA</span>
-                </div>
-              </div>
-
-              <p>
-                Đẳng cấp điện ảnh thượng lưu. Tận hưởng không gian
-                trình chiếu IMAX Laser, Dolby Atmos chuẩn quốc tế cùng
-                đặc quyền ẩm thực VIP Lounge thượng hạng.
-              </p>
-
-              <div className="footer-badge">
-                <BadgeCheck size={18} className="footer-badge-icon" />
-                <span>Chứng nhận tiêu chuẩn rạp VIP 2025</span>
-              </div>
-            </div>
-
-            <div className="footer-column">
-              <h3>KHÁM PHÁ & ĐIỀU KHOẢN</h3>
-
-              <a href="#gioi-thieu">Về chúng tôi</a>
-              <a href="#uu-dai" onClick={showMembership}>Quy định thành viên VIP</a>
-              <a href="#dieu-khoan" onClick={(e) => { e.preventDefault(); setModal({ title: "Chính sách bảo mật", content: <p>NOVA Cinema cam kết bảo mật tuyệt đối thông tin khách hàng và thông tin thanh toán theo chuẩn quốc tế.</p> }); }}>Chính sách bảo mật</a>
-              <a href="#dieu-khoan" onClick={(e) => { e.preventDefault(); setModal({ title: "Điều khoản dịch vụ", content: <p>Quy định về việc đặt vé, đổi trả vé và sử dụng dịch vụ tại hệ thống rạp NOVA Cinema.</p> }); }}>Điều khoản dịch vụ</a>
-            </div>
-
-            <div className="footer-column">
-              <h3>HỆ THỐNG CỤM RẠP NOVA</h3>
-
-              {cinemas.map((item) => (
-                <div className="cinema-address" key={item.id}>
-                  <strong>{item.name}</strong>
-                  <span>{item.address}</span>
-                </div>
-              ))}
-              {!cinemas.length && <span className="muted">Thông tin rạp đang được cập nhật.</span>}
-            </div>
-
-            <div className="footer-column">
-              <h3>LIÊN HỆ & HỖ TRỢ</h3>
-
-              <div className="footer-contact-item">
-                <Phone size={18} className="footer-contact-icon" />
-                <div className="footer-contact-text">
-                  <span className="contact-label">Hotline Chăm sóc VIP (24/7)</span>
-                  <strong className="contact-phone">1900 6868</strong>
-                </div>
-              </div>
-
-              <div className="footer-contact-item">
-                <Mail size={18} className="footer-contact-icon" />
-                <span className="contact-value">contact@novacinema.vn</span>
-              </div>
-
-              <div className="footer-contact-item">
-                <Clock size={18} className="footer-contact-icon" />
-                <span className="contact-value">08:00 - 24:00 hàng ngày</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="footer-bottom">
-            <p>© 2025 NOVA CINEMA JSC. All rights reserved. Trải nghiệm điện ảnh chuẩn Hoàng gia.</p>
-
-            <div className="footer-safe-payment">
-              <span>Thanh toán an toàn:</span>
-              <div className="payment-mini-icons">
-                <CreditCard size={18} />
-                <Wallet size={18} />
-                <QrCode size={18} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter
+        onNavigate={onNavigate}
+        onMembership={showMembership}
+        onPolicy={(_, title, message) => setModal({ title, content: <p>{message}</p> })}
+        cinemas={cinemas}
+      />
 
       {/* CỬA SỔ THÔNG TIN */}
       {modal && (

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Clock, Armchair, Lock } from 'lucide-react';
-import SiteHeader from './SiteHeader.jsx';
-import SiteFooter from './SiteFooter.jsx';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Clock,
+  Armchair,
+  Lock
+} from 'lucide-react';
+import { SiteHeader, SiteFooter } from "./SiteLayout.jsx";
 import { BOOKING_KEY, readSession, writeSession } from '../combo/cart.js';
 import { bookingApi, holdContext } from '../checkout/bookingApi.js';
 import './SeatSelectionModal.css';
