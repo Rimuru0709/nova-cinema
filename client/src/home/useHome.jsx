@@ -4,7 +4,7 @@ import {
   Video,
   Play,
   Clapperboard,
-  Check,
+  Check
 } from "lucide-react";
 import { MOVIES_DATA } from "../movies/movieData.js";
 import RecliningSeatIcon from "./RecliningSeatIcon.jsx";
@@ -158,8 +158,6 @@ export default function useHome() {
     error: "",
   });
   const [showtimeVersion, setShowtimeVersion] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
   const [heroIndex, setHeroIndex] = useState(0);
@@ -268,16 +266,6 @@ export default function useHome() {
     setShowtimeVersion((current) => current + 1);
   }
 
-  function closeMenu() {
-    setMenuOpen(false);
-  }
-
-  function chooseMovie(movie) {
-    if (!movie) return;
-    setSelectedMovieId(movie.id);
-    document.getElementById("dat-ve")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-
   function showMovieDetail(movie) {
     setModal({
       title: movie.title,
@@ -368,11 +356,11 @@ export default function useHome() {
   return {
     HERO_IMAGE, movies, upcomingMovies, experiences, cinemas, showtimes, filters, heroMovies,
     getToday, formatDate, formatReviewCount, getDaysUntil, trailerUrl, hideBrokenImage,
-    menuOpen, setMenuOpen, searchOpen, setSearchOpen, query, setQuery, activeFilter, setActiveFilter,
+    query, setQuery, activeFilter, setActiveFilter,
     heroIndex, setHeroIndex, selectedMovieId, setSelectedMovieId, cinema, setCinema, date, setDate, time, setTime,
     interestedMovies, modal, setModal, featuredMovie, visibleMovies,
     catalogLoading: catalog.status === "loading", catalogError: catalog.error, retryCatalog,
     showtimesLoading, showtimesError, retryShowtimes,
-    closeMenu, chooseMovie, showMovieDetail, previewBooking, toggleInterest, showNotifications, showMembership,
+    showMovieDetail, previewBooking, toggleInterest, showNotifications, showMembership,
   };
 }

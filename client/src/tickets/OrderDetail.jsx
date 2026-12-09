@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Clapperboard, Ticket, Copy, CheckCircle2 } from 'lucide-react';
+import {
+  Ticket,
+  Copy,
+  CheckCircle2
+} from 'lucide-react';
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 import { ticketQrPayload } from './tickets.js';
 import { dateTime, methodNames, money, statusNames } from './orderFormat.js';
 import './orders.css';
@@ -8,7 +13,7 @@ import './orders.css';
 export function OrderStatus({ status }) { return <span className={`order-status ${status}`}>{statusNames[status] || status}</span>; }
 
 export function CustomerFrame({ children }) {
-  return <div className="tv4-page"><header className="tv4-header"><a className="tv4-brand" href="#trang-chu"><Clapperboard /><span>NOVA CINEMA<small>LUXURY EXPERIENCE</small></span></a><nav aria-label="Điều hướng"><a href="#trang-chu">Trang chủ</a><a href="#phim">Phim</a><a href="#lich-chieu">Lịch chiếu</a><a href="#ve-cua-toi">Vé của tôi</a><a href="#tai-khoan">Tài khoản</a></nav></header><main className="tv4-main">{children}</main><footer className="tv4-footer"><strong>NOVA CINEMA</strong><span>ĐIỆN ẢNH • TRẢI NGHIỆM • CẢM XÚC</span></footer></div>;
+  return <div className="tv4-page"><SiteHeader activeNav="tickets" /><main className="tv4-main">{children}</main><SiteFooter /></div>;
 }
 
 export default function OrderDetail({ order, showPayments = true }) {

@@ -9,20 +9,11 @@ const DEMO_ACCOUNT = {
     password: "NovaDemo2026!",
 };
 
-const NAVIGATION = [
-    { label: "Trang chủ", href: "#trang-chu" },
-    { label: "Phim", href: "#phim" },
-    { label: "Lịch chiếu", href: "#dat-ve" },
-    { label: "Giá vé & Ưu đãi", href: "#uu-dai" },
-    { label: "Giới thiệu", href: "#gioi-thieu" },
-    { label: "Liên hệ", href: "#lien-he" },
-];
-
 const BENEFITS = [
     {
         title: "Tích lũy 10% điểm Nova Points cho mỗi hóa đơn",
         description:
-            "Quy đổi vé xem phim 2D/3D hoặc combo bắp nước yêu thích.",
+            "Quy đổi vé xem phim 2D/3D.",
     },
     {
         title: "Ưu tiên đặt trước ghế VIP Prime & Sweetbox 24h",
@@ -104,7 +95,6 @@ function isValidAccount(account) {
 
 export default function useAuth({ onNavigate } = {}) {
     const [mode, setMode] = useState(getModeFromHash);
-    const [menuOpen, setMenuOpen] = useState(false);
     const [forgotPassword, setForgotPassword] = useState(false);
 
     const [values, setValues] = useState({
@@ -224,13 +214,8 @@ export default function useAuth({ onNavigate } = {}) {
     // MENU VÀ ĐIỀU HƯỚNG
     // ==============================
 
-    function toggleMenu() {
-        setMenuOpen((current) => !current);
-    }
-
     function navigate(event, hash) {
         event.preventDefault();
-        setMenuOpen(false);
 
         if (onNavigate) {
             onNavigate(hash === "#phim" ? "movies" : "home", hash);
@@ -452,13 +437,11 @@ export default function useAuth({ onNavigate } = {}) {
     }
 
     return {
-        navigation: NAVIGATION,
         benefits: BENEFITS,
         demoAccount: DEMO_ACCOUNT,
         currentYear,
 
         isRegister,
-        menuOpen,
         forgotPassword,
         values,
         visiblePasswords,
@@ -472,7 +455,6 @@ export default function useAuth({ onNavigate } = {}) {
         togglePassword,
         handleRememberChange,
         handleTermsChange,
-        toggleMenu,
         navigate,
         changeMode,
         openMembership,

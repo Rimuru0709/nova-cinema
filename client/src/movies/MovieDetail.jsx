@@ -20,7 +20,7 @@ import {
   Film,
   Sparkles,
   X,
-  SquarePen,
+  SquarePen
 } from "lucide-react";
 
 import { MOVIES_DATA } from "./movieData.js";
@@ -33,8 +33,7 @@ import {
 import "../home/home.css";
 import "./movieDetail.css";
 
-import SiteHeader from "../components/SiteHeader.jsx";
-import SiteFooter from "../components/SiteFooter.jsx";
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 
 // Hàm sinh danh sách ngày chiếu 7 ngày tính từ hôm nay
 function getUpcomingShowDates() {

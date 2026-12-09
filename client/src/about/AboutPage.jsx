@@ -18,10 +18,9 @@ import {
   QrCode,
   Zap,
   CheckCircle2,
-  Clapperboard,
+  Clapperboard
 } from "lucide-react";
-import SiteHeader from "../components/SiteHeader.jsx";
-import SiteFooter from "../components/SiteFooter.jsx";
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 import {
   PILLARS,
   JOURNEY_STEPS,

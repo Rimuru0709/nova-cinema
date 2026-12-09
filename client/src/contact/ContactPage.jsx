@@ -22,10 +22,9 @@ import {
   X,
   Send,
   CheckCircle2,
-  RotateCcw,
+  RotateCcw
 } from "lucide-react";
-import SiteHeader from "../components/SiteHeader.jsx";
-import SiteFooter from "../components/SiteFooter.jsx";
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 import {
   FLAGSHIP_CINEMAS,
   CONTACT_TOPICS,

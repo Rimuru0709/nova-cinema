@@ -1,11 +1,8 @@
 import {
   ArrowLeft,
   ArrowRight,
-  BadgeCheck,
-  Bell,
   Check,
   ChevronRight,
-  Clock3,
   ContactRound,
   CreditCard,
   Crown,
@@ -17,18 +14,13 @@ import {
   LockKeyhole,
   LogIn,
   Mail,
-  Menu,
-  Phone,
-  QrCode,
-  Search,
   ShieldCheck,
   Sparkles,
   UserRound,
   UserRoundPlus,
-  Wallet,
-  Wifi,
-  X,
+  Wifi
 } from "lucide-react";
+import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 
 import useAuth from "./useAuth.jsx";
 import "./auth.css";
@@ -36,24 +28,6 @@ import "./auth.css";
 // ==============================
 // LOGO
 // ==============================
-
-function Brand({ onClick }) {
-  return (
-    <a
-      className="na-brand"
-      href="#trang-chu"
-      onClick={onClick}
-      aria-label="NOVA Cinema - Trang chủ"
-    >
-      <img src="/nova-icon.png" alt="" width="54" height="54" />
-
-      <span>
-        <strong>NOVA CINEMA</strong>
-        <small>LUXURY EXPERIENCE</small>
-      </span>
-    </a>
-  );
-}
 
 // ==============================
 // Ô NHẬP THÔNG THƯỜNG
@@ -175,13 +149,11 @@ function PasswordField({
 
 export default function AuthPage({ onNavigate }) {
   const {
-    navigation,
     benefits,
     demoAccount,
     currentYear,
 
     isRegister,
-    menuOpen,
     forgotPassword,
     values,
     visiblePasswords,
@@ -195,7 +167,6 @@ export default function AuthPage({ onNavigate }) {
     togglePassword,
     handleRememberChange,
     handleTermsChange,
-    toggleMenu,
     navigate,
     changeMode,
     openMembership,
@@ -211,77 +182,13 @@ export default function AuthPage({ onNavigate }) {
   return (
     <div className="nova-auth-page">
       {/* HEADER */}
-      <header className="na-header">
-        <div className="na-container na-header-inner">
-          <Brand onClick={(event) => navigate(event, "#trang-chu")} />
-
-          <nav
-            id="na-navigation"
-            className={`na-nav ${menuOpen ? "is-open" : ""}`}
-            aria-label="Điều hướng chính"
-          >
-            {navigation.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={(event) => navigate(event, item.href)}
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="na-header-actions">
-            <a
-              className="na-icon-button na-desktop-action"
-              href="#phim"
-              onClick={(event) => navigate(event, "#phim")}
-              aria-label="Tìm kiếm phim"
-            >
-              <Search size={21} />
-            </a>
-
-            <button
-              className="na-icon-button na-desktop-action"
-              type="button"
-              aria-label="Thông báo"
-              onClick={showNotifications}
-            >
-              <Bell size={21} />
-              <span className="na-notification-dot" />
-            </button>
-
-            <button
-              className="na-tier"
-              type="button"
-              onClick={openMembership}
-            >
-              <Crown size={17} />
-              GOLD TIER
-            </button>
-
-            <button
-              className="na-avatar"
-              type="button"
-              aria-label="Mở đăng nhập"
-              onClick={() => changeMode("login")}
-            >
-              <UserRound size={21} />
-            </button>
-
-            <button
-              className="na-icon-button na-menu-toggle"
-              type="button"
-              aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
-              aria-expanded={menuOpen}
-              aria-controls="na-navigation"
-              onClick={toggleMenu}
-            >
-              {menuOpen ? <X size={23} /> : <Menu size={23} />}
-            </button>
-          </div>
-        </div>
-      </header>
+      <SiteHeader
+        onNavigate={onNavigate}
+        onNotifications={showNotifications}
+        onGoldTier={openMembership}
+        onAccount={() => changeMode("login")}
+        accountHref="#dang-nhap"
+      />
 
       <main className="na-container na-main">
         {/* ĐƯỜNG DẪN */}
@@ -709,120 +616,7 @@ export default function AuthPage({ onNavigate }) {
       </main>
 
       {/* FOOTER */}
-      <footer className="na-footer">
-        <div className="na-container">
-          <div className="na-footer-grid">
-            <div>
-              <Brand
-                onClick={(event) => navigate(event, "#trang-chu")}
-              />
-
-              <p className="na-footer-description">
-                Đẳng cấp điện ảnh thượng lưu. Tận hưởng không gian trình
-                chiếu hiện đại cùng những trải nghiệm đáng nhớ.
-              </p>
-
-              <span className="na-certification">
-                <BadgeCheck size={22} />
-                Trải nghiệm dành riêng cho bạn
-              </span>
-            </div>
-
-            <div>
-              <h2>KHÁM PHÁ & ĐIỀU KHOẢN</h2>
-
-              <div className="na-footer-links">
-                <a
-                  href="#gioi-thieu"
-                  onClick={(event) => navigate(event, "#gioi-thieu")}
-                >
-                  Về chúng tôi
-                </a>
-
-                <button type="button" onClick={openMembership}>
-                  Quyền lợi thành viên VIP
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => showPolicy("privacy")}
-                >
-                  Chính sách bảo mật
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => showPolicy("terms")}
-                >
-                  Điều khoản dịch vụ
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <h2>HỆ THỐNG CỤM RẠP NOVA</h2>
-
-              <div className="na-cinemas">
-                <div>
-                  <strong>NOVA Landmark 81</strong>
-                  <p>Tầng B1, TTTM Vincom Landmark 81, TP. HCM</p>
-                </div>
-
-                <div>
-                  <strong>NOVA Westlake</strong>
-                  <p>Tầng 4, Lotte Mall West Lake, Tây Hồ, Hà Nội</p>
-                </div>
-
-                <div>
-                  <strong>NOVA Vincom Bà Triệu</strong>
-                  <p>
-                    Tầng 6, Tháp B, 191 Bà Triệu, Hai Bà Trưng, Hà Nội
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h2>LIÊN HỆ & HỖ TRỢ</h2>
-
-              <ul className="na-contact">
-                <li>
-                  <Phone size={21} />
-
-                  <div>
-                    <span>Chăm sóc khách hàng</span>
-                    <strong>Hotline đang cập nhật</strong>
-                  </div>
-                </li>
-
-                <li>
-                  <Mail size={21} />
-                  <span>Email đang cập nhật</span>
-                </li>
-
-                <li>
-                  <Clock3 size={21} />
-                  <span>08:00 – 24:00 hằng ngày</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="na-footer-bottom">
-            <p>
-              © {currentYear} NOVA CINEMA. Trải nghiệm điện ảnh theo cách
-              của bạn.
-            </p>
-
-            <span className="na-payments">
-              NOVA Experience
-              <CreditCard size={20} />
-              <Wallet size={20} />
-              <QrCode size={20} />
-            </span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter onNavigate={onNavigate} onMembership={openMembership} onPolicy={showPolicy} />
     </div>
   );
 }
