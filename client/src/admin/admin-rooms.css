@@ -1,4 +1,4 @@
-.nova-admin .ad03 {
+.nova-admin .nova-room-management {
   --ad03-ink: #d3e4ff;
   --ad03-muted: #aec9eb;
   --ad03-gold: #f7c96d;
@@ -10,13 +10,7 @@
 }
 
 .nova-admin.ad03-console { background: #00142a; color: #d3e4ff; }
-.ad03-console.live-admin .adm-sidebar { background: #031c36; }
 .ad03-console.live-admin .adm-topbar { min-height: 64px; background: #00142a; padding-block: 12px; }
-.ad03-console .ad03-sidebar-location {
-  display: flex; align-items: center; gap: 6px; margin: 0 10px 12px;
-  padding: 7px 10px; border-radius: 7px; background: #07203a; color: #d3e4ff; font-size: 12px;
-}
-.ad03-console .ad03-sidebar-location svg { color: #f7c96d; }
 .ad03-console .ad03-top-search {
   display: flex; align-items: center; gap: 8px; color: #aec9eb; background: #07203a;
   width: min(320px, 100%); border-radius: 8px; padding: 8px 11px;
@@ -28,13 +22,13 @@
 .ad03-console .ad03-user-icon {
   display: grid; place-items: center; width: 35px; height: 35px; border-radius: 50%; background: #f7c96d; color: #402d00;
 }
-.ad03 .ad03-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; color: #d1c5b2; font-size: 12px; margin-bottom: 5px; }
+.nova-room-management .ad03-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; color: #d1c5b2; font-size: 12px; margin-bottom: 5px; }
 .ad03-breadcrumb strong { color: #f7c96d; font-weight: 500; }
 
-.ad03 h1, .ad03 h2, .ad03 p { margin: 0; }
-.ad03 h1 { max-width: 510px; font-size: clamp(26px, 2.5vw, 38px); line-height: 1.17; margin: 7px 0 12px; letter-spacing: -.025em; }
-.ad03 h2 { font-size: 17px; }
-.ad03 .adm-eyebrow, .ad03-actions, .ad03-toolbar, .ad03-legend, .ad03-zoom {
+.nova-room-management h1, .nova-room-management h2, .nova-room-management p { margin: 0; }
+.nova-room-management h1 { max-width: 510px; font-size: clamp(26px, 2.5vw, 38px); line-height: 1.17; margin: 7px 0 12px; letter-spacing: -.025em; }
+.nova-room-management h2 { font-size: 17px; }
+.nova-room-management .adm-eyebrow, .ad03-actions, .ad03-toolbar, .ad03-legend, .ad03-zoom {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -54,7 +48,7 @@
 .ad03-panel { background: var(--ad03-panel); border: 1px solid var(--ad03-border); border-radius: 14px; min-width: 0; box-shadow: 0 8px 22px #00101c40; }
 .ad03-notice { margin-top: 14px !important; color: #b9ebce; }
 .ad03-actions button, .ad03-toolbar button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; }
-.ad03 input, .ad03 select {
+.nova-room-management input, .nova-room-management select {
   color: var(--ad03-ink);
   background: var(--ad03-inset);
   border: 1px solid var(--ad03-border);
@@ -63,9 +57,9 @@
   font: inherit;
   color-scheme: dark;
 }
-.ad03 input::placeholder { color: var(--ad03-muted); }
-.ad03 input { min-width: 0; }
-.ad03 :focus-visible { outline: 2px solid var(--ad03-gold); outline-offset: 3px; }
+.nova-room-management input::placeholder { color: var(--ad03-muted); }
+.nova-room-management input { min-width: 0; }
+.nova-room-management :focus-visible { outline: 2px solid var(--ad03-gold); outline-offset: 3px; }
 .ad03-room-form { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding: 16px; margin-top: 16px; }
 .ad03-room-form label { display: grid; gap: 5px; flex: 1 1 160px; }
 .ad03-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 22px 0; gap: 14px; }
@@ -95,7 +89,7 @@
 .ad03-search { display: flex; align-items: center; gap: 6px; }
 .ad03-search input { width: 100%; }
 .ad03-room-list { display: grid; gap: 9px; max-height: 640px; overflow-y: auto; padding: 3px 5px 3px 3px; }
-.ad03 :is(.ad03-room-list, .ad03-auditorium, .ad03-map:fullscreen) {
+.nova-room-management :is(.ad03-room-list, .ad03-auditorium, .ad03-map:fullscreen) {
   color-scheme: dark;
   scrollbar-width: thin;
   scrollbar-color: #45617d #0a2137;
@@ -156,7 +150,7 @@
 .ad03-seat.ad03-aisle { margin-left: 12px; }
 .ad03-vip-zone { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 12px 14px; color: #e0b26b; font-size: 10px; letter-spacing: .08em; }
 .ad03-vip-zone::before, .ad03-vip-zone::after { content: ''; height: 1px; flex: 1; background: #e0b26b55; }
-.ad03 .ad03-booth { width: fit-content; margin: 16px auto 0; padding: 5px 10px; border-radius: 5px; background: #0c263f; color: var(--ad03-muted); font-size: 10px; letter-spacing: .04em; }
+.nova-room-management .ad03-booth { width: fit-content; margin: 16px auto 0; padding: 5px 10px; border-radius: 5px; background: #0c263f; color: var(--ad03-muted); font-size: 10px; letter-spacing: .04em; }
 .ad03-seat {
   width: calc(clamp(16px, 1.55vw, 24px) * var(--seat-scale)); height: calc(clamp(17px, 1.45vw, 22px) * var(--seat-scale)); display: grid; place-items: center;
   border: 1px solid transparent; border-bottom-width: 3px; border-radius: 5px 5px 3px 3px;
@@ -183,8 +177,6 @@
 .ad03-tech small { color: var(--ad03-muted); }
 
 @media (min-width: 1280px) {
-  .ad03-console.live-admin .adm-sidebar { width: 288px; }
-  .ad03-console.live-admin .adm-workspace { margin-left: 288px; }
   .ad03-layout { grid-template-columns: minmax(220px, 1fr) minmax(0, 2.07fr); gap: 24px; }
 }
 

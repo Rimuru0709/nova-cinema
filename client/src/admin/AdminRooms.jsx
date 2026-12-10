@@ -173,15 +173,15 @@ export default function AdminRooms({ userId, query, setQuery }) {
     viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
   }
 
-  return <div className="ad03">
+  return <div className="nova-room-management">
     <nav className="ad03-breadcrumb" aria-label="Vị trí trang">
       <a href="#admin">Bảng điều khiển</a><ChevronRight size={13} />
       <span>Quản lý rạp & Kỹ thuật</span><ChevronRight size={13} />
-      <strong aria-current="page">AD03 – Quản lý phòng chiếu & Sơ đồ ghế</strong>
+      <strong aria-current="page">Quản lý phòng chiếu & Sơ đồ ghế</strong>
     </nav>
     <div className="ad03-heading">
       <div>
-        <h1>AD03 – Quản lý phòng chiếu & Sơ đồ ghế</h1>
+        <h1>Quản lý phòng chiếu & Sơ đồ ghế</h1>
         <div className="ad03-heading-tags">
           <span className="ad03-demo-tag">● CẤU HÌNH DEMO</span>
           <span><MapPin size={12} /> NOVA Landmark 81</span>

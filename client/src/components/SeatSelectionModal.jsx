@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,6 +19,9 @@ export default function SeatSelectionModal({ showtimeId, onClose, onNavigate }) 
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const [resume, setResume] = useState(null);
+  const releaseDialog = useRef(null);
+  const [releaseError, setReleaseError] = useState('');
+  const [notice, setNotice] = useState('');
   useEffect(() => {
     const previous = readSession(BOOKING_KEY, null);
     if (!previous?.holdId || previous.source !== 'database') return;
@@ -62,18 +65,62 @@ export default function SeatSelectionModal({ showtimeId, onClose, onNavigate }) 
     } catch (err) { setError(err.message); setAuthRequired(err.status === 401); setReload(v => v + 1); }
     finally { setBusy(false); }
   }
+  function confirmRelease() {
+    setReleaseError('');
+    releaseDialog.current.showModal();
+  }
+
   async function releasePrevious() {
+    if (busy || !resume) return;
+    const { holdId } = resume;
     setBusy(true);
-    try { await bookingApi('/release-hold', { holdId: resume.holdId }); sessionStorage.removeItem(BOOKING_KEY); setResume(null); setReload(v => v + 1); }
-    catch (err) { setError(err.message); }
-    finally { setBusy(false); }
+    setReleaseError('');
+    try {
+      await bookingApi('/release-hold', { holdId });
+      if (readSession(BOOKING_KEY, null)?.holdId === holdId) {
+        writeSession(BOOKING_KEY, null);
+      }
+      releaseDialog.current?.close();
+      setResume(null);
+      setNotice('Đã hủy giữ ghế. Bạn có thể chọn ghế mới.');
+      setReload(v => v + 1);
+    } catch (err) {
+      setReleaseError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
   return <div className="seat-page-container"><SiteHeader activeNav="showtimes" onNavigate={onNavigate} />
     <main className="seat-view-wrapper"><div className="seat-view-container">
       <div className="seat-subbar"><button className="seat-back-btn" onClick={onClose}><ArrowLeft size={18} /> Chọn suất chiếu khác</button><span>{show?.cinemaName} • {show?.roomName}</span></div>
       <div className="seat-timer-box-hero"><Clock size={20} /> Ghế được giữ trong 3 phút kể từ khi bấm “Tiếp tục chọn combo”.</div>
       {error && <p role="alert">{error} {authRequired && <a href="#dang-nhap">Đăng nhập để giữ ghế</a>} <button onClick={() => { setError(''); setReload(v => v + 1); }}>Tải lại</button></p>}
-      {resume && <div className="seat-timer-box-hero">Bạn đang có phiên giữ ghế. <a href="#chon-combo">Tiếp tục phiên cũ</a><button disabled={busy} onClick={releasePrevious}>Hủy giữ ghế cũ để chọn lại</button></div>}
+      {resume && <div className="seat-notice">
+        <div className="seat-notice-copy">
+          <Clock size={20} aria-hidden="true" />
+          <div>
+            <strong>Bạn đang có phiên giữ ghế</strong>
+            <p>Tiếp tục phiên cũ hoặc hủy để chọn ghế mới.</p>
+          </div>
+        </div>
+        <div className="seat-notice-actions">
+          <a className="seat-notice-action seat-notice-primary" href="#chon-combo">Tiếp tục phiên cũ</a>
+          <button className="seat-notice-action" type="button" disabled={busy} onClick={confirmRelease}>Hủy giữ ghế</button>
+        </div>
+      </div>}
+      <dialog ref={releaseDialog} className="seat-release-dialog" aria-labelledby="seat-release-title" aria-describedby="seat-release-description"
+        onCancel={event => { if (busy) event.preventDefault(); }}>
+        <h2 id="seat-release-title">Hủy giữ ghế?</h2>
+        <p id="seat-release-description">Ghế trong phiên hiện tại sẽ được mở lại cho người khác. Bạn có thể chọn ghế mới sau khi hủy.</p>
+        {releaseError && <p className="seat-release-error" role="alert">{releaseError}</p>}
+        <div className="seat-notice-actions">
+          <button className="seat-notice-action" type="button" autoFocus disabled={busy} onClick={() => releaseDialog.current.close()}>Giữ ghế</button>
+          <button className="seat-notice-action seat-release-confirm" type="button" disabled={busy} onClick={releasePrevious}>
+            {busy ? 'Đang hủy…' : 'Hủy giữ ghế'}
+          </button>
+        </div>
+      </dialog>
+      {notice && <p className="seat-notice seat-notice-success" role="status">{notice}</p>}
       {!data && !error && <p role="status">Đang tải sơ đồ ghế…</p>}
       {data && <div className="seat-main-grid"><section className="seat-hall-card">
         <div className="seat-screen-hero"><div className="seat-screen-arc" /><h2 className="seat-screen-title">Màn hình • {show.format}</h2><p className="seat-screen-sub">{show.roomName}</p></div>

@@ -122,7 +122,7 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
     formatReviewCount,
     getDaysUntil,
     trailerUrl,
-    hideBrokenImage,
+    handlePosterError,
 
     query,
     setQuery,
@@ -172,6 +172,16 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
       return () => cancelAnimationFrame(frame);
     }
   }, []);
+
+  function openMovieDetail(event, movie) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (onNavigate) {
+      onNavigate("movie-detail", movie.id, movie);
+    } else {
+      showMovieDetail(movie);
+    }
+  }
 
   return (
     <>
@@ -237,7 +247,8 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
                   <div className="hero-action-row">
                     <a
                       className="hero-cta-btn"
-                      href="#lich-chieu"
+                      href={`#chi-tiet/${featuredMovie.id}`}
+                      onClick={(event) => openMovieDetail(event, featuredMovie)}
                     >
                       <Ticket size={15} />
                       <span>ĐẶT VÉ NGAY</span>
@@ -461,10 +472,11 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
                       </span>
 
                       <img
+                        key={movie.image}
                         src={movie.image}
                         alt={`Poster phim ${movie.title}`}
                         loading="lazy"
-                        onError={hideBrokenImage}
+                        onError={(event) => handlePosterError(event, movie.id)}
                       />
 
                       <span
@@ -504,7 +516,7 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
                       </p>
 
                       <div className="movie-actions">
-                        <a className="button button-gold" href="#lich-chieu">
+                        <a className="button button-gold" href={`#chi-tiet/${movie.id}`} onClick={(event) => openMovieDetail(event, movie)}>
                           <Ticket size={15} />
                           Đặt vé
                         </a>
@@ -512,13 +524,7 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
                         <button
                           className="button button-dark"
                           type="button"
-                          onClick={() => {
-                            if (onNavigate) {
-                              onNavigate("movie-detail", movie.id, movie);
-                            } else {
-                              showMovieDetail(movie);
-                            }
-                          }}
+                          onClick={(event) => openMovieDetail(event, movie)}
                         >
                           Chi tiết
                         </button>
@@ -580,10 +586,11 @@ export default function Home({ onNavigate, onSelectShowtime, selectedMovieIdFrom
                   <article className="upcoming-card" key={movie.id}>
                     <div className="upcoming-image">
                       <img
+                        key={movie.image}
                         src={movie.image}
                         alt={`Poster ${movie.title}`}
                         loading="lazy"
-                        onError={hideBrokenImage}
+                        onError={(event) => handlePosterError(event, movie.id)}
                       />
 
                       <span className="countdown-badge">

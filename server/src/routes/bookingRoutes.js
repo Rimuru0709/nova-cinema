@@ -1,11 +1,12 @@
 import express from 'express';
 import { holdSeats, releaseHold, getHoldStatus } from '../controllers/seatController.js';
-import { confirmBooking, processPayment, getBooking, listBookings } from '../controllers/checkoutController.js';
+import { confirmBooking, processPayment, getBooking, listBookings, getMemberSummary } from '../controllers/checkoutController.js';
 
 import { requireSession } from './auth.js';
 const router = express.Router();
 router.use(requireSession);
 router.get('/', listBookings);
+router.get('/member-summary', getMemberSummary);
 
 // Nghiệp vụ Giữ ghế (TV3)
 router.post('/hold-seats', holdSeats);
