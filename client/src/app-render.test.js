@@ -22,7 +22,7 @@ test('Main public/account/TV4 routes render without crashing; admin navigation e
         assert.match(header, /href="#ve-cua-toi"[^>]*>Vé của tôi<\/a>/);
       }
       if (hash === '#phim?q=Dune') assert.match(html, /value="Dune"/);
-      if (hash.startsWith('#ket-qua-vnpay/')) assert.match(html, /VNPAY SANDBOX/);
+      if (hash.startsWith('#ket-qua-vnpay/')) assert.match(html, /Thanh toán qua VNPAY/);
     }
     const { default: AdminPage } = await vite.ssrLoadModule('/src/admin/AdminPage.jsx');
     for (const code of ['ad01', 'ad05', 'ad06']) {

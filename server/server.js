@@ -8,6 +8,7 @@ import bookingRoutes from "./src/routes/bookingRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 import vnpayRoutes from './src/routes/vnpayRoutes.js';
 import { cleanExpiredHolds } from "./src/services/seatHoldService.js";
+import { startTicketEmailWorker } from './src/services/ticketEmail.js';
 
 
 const app = express();
@@ -188,6 +189,9 @@ setInterval(async () => {
 }, 10000).unref();
 
 // Khởi động server
+// Validate opt-in email configuration/migration before accepting payments.
+try { await startTicketEmailWorker(); }
+catch { console.error('Email chưa sẵn sàng. Chạy npm run db:email và kiểm tra cấu hình SMTP; hoặc đặt MAIL_ENABLED=false.'); process.exit(1); }
 app.listen(PORT, '127.0.0.1', async () => {
     console.log(`🚀 Server Nova Cinema đang chạy tại http://localhost:${PORT}`);
     await testConnection();

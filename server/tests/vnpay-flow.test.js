@@ -11,8 +11,9 @@ import { sign, signingText } from '../src/services/vnpay.js';
 
 // Isolated rows and fake signing keys; never calls VNPAY or changes real users/orders.
 test('MySQL VNPAY: ownership, return vs IPN, replay, immutable invoices, retries, expiry', async () => {
-  const envNames = ['VNPAY_TMN_CODE', 'VNPAY_HASH_SECRET', 'VNPAY_RETURN_URL', 'CLIENT_URL'];
+  const envNames = ['VNPAY_TMN_CODE', 'VNPAY_HASH_SECRET', 'VNPAY_RETURN_URL', 'CLIENT_URL', 'MAIL_ENABLED'];
   const oldEnv = Object.fromEntries(envNames.map(n => [n, process.env[n]]));
+  process.env.MAIL_ENABLED = 'true';
   Object.assign(process.env, { VNPAY_TMN_CODE: 'TESTNOVA', VNPAY_HASH_SECRET: randomUUID(), VNPAY_RETURN_URL: 'http://localhost:5000/api/payments/vnpay/return', CLIENT_URL: 'http://localhost:5173' });
   const app = express(); app.use(express.json()); app.use('/api/auth', auth); app.use('/api/bookings', bookings); app.use('/api/payments/vnpay', vnpay);
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
@@ -69,6 +70,9 @@ test('MySQL VNPAY: ownership, return vs IPN, replay, immutable invoices, retries
     assert.deepEqual(replies.map(r => r.body.RspCode).sort(), ['00', '02']);
     const receipt = ok(await request('bookings/' + order.bookingCode, null, cookie));
     assert.equal(receipt.status, 'paid'); assert.match(receipt.ticketCode, /^NOVA-/); assert.equal(receipt.method, 'vnpay_sandbox');
+    assert.equal(receipt.emailDelivery.status, 'queued');
+    assert.equal(receipt.emailDelivery.recipient, users[0].email);
+    const [[mailCount]] = await pool.query('SELECT COUNT(*) AS n FROM ticket_emails WHERE booking_id=?', [order.bookingId]); assert.equal(mailCount.n, 1);
     assert.equal(ok(await request('payments/vnpay/status/' + first.reference, null, cookie)).processingStatus, 'applied');
     const [[paid]] = await pool.query("SELECT COUNT(*) AS total FROM payments WHERE booking_id=? AND status='succeeded'", [order.bookingId]); assert.equal(Number(paid.total), 1);
 
@@ -86,6 +90,7 @@ test('MySQL VNPAY: ownership, return vs IPN, replay, immutable invoices, retries
     assert.equal((await request('payments/vnpay/ipn' + query(late.reference))).body.RspCode, '00');
     assert.equal(ok(await request('payments/vnpay/status/' + late.reference, null, cookie)).processingStatus, 'needs_review');
     assert.equal(ok(await request('bookings/' + cancelled.order.bookingCode, null, cookie)).ticketCode, null);
+    assert.equal(ok(await request('bookings/' + cancelled.order.bookingCode, null, cookie)).emailDelivery.status, 'not_requested');
     const [[inventory]] = await pool.query('SELECT state FROM showtime_seats WHERE showtime_id=? AND seat_id=?', [showId, seats[2].id]); assert.equal(inventory.state, 'available');
 
     // Build an already expired isolated fixture without changing a real hold or disabling FK checks.
