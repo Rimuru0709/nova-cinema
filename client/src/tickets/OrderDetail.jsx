@@ -24,9 +24,9 @@ export default function OrderDetail({ order, showPayments = true }) {
   useEffect(() => {
     let active = true;
     if (paid) {
-      try { QRCode.toDataURL(ticketQrPayload(order), { width: 256, margin: 4, color: { dark: '#00142aff', light: '#ffffffff' } })
-        .then(url => { if (active) setQr(url); }).catch(() => { if (active) setQrError('Chưa tạo được QR. Hãy tải lại trang.'); }); }
-      catch { setQrError('Mã vé không hợp lệ.'); }
+      Promise.resolve().then(() => QRCode.toDataURL(ticketQrPayload(order), { width: 256, margin: 4, color: { dark: '#00142aff', light: '#ffffffff' } }))
+        .then(url => { if (active) { setQr(url); setQrError(''); } })
+        .catch(() => { if (active) { setQr(''); setQrError('Chưa tạo được QR. Hãy tải lại trang.'); } });
     }
     return () => { active = false; };
   }, [order, paid]);
@@ -37,7 +37,7 @@ export default function OrderDetail({ order, showPayments = true }) {
   }
   return <section className="order-detail" aria-label="Chi tiết đơn và vé">
     <div className="order-ticket">
-      {needsReview && <p className="tv4-error" role="status">VNPAY Sandbox báo thành công nhưng đơn chưa thể phát hành vé. Cần kiểm tra giao dịch trong lịch sử thanh toán; không thanh toán lại.</p>}
+      {needsReview && <p className="tv4-error" role="status">Cổng thanh toán Sandbox báo thành công nhưng đơn chưa thể phát hành vé. Cần kiểm tra giao dịch trong lịch sử thanh toán; không thanh toán lại.</p>}
       <div className="order-top"><span><Ticket size={17} /> NOVA CINEMA • E-TICKET</span><OrderStatus status={order.status} /></div>
       <div className="order-movie">{b.poster && <img src={b.poster} alt={`Poster ${b.movieTitle}`} onError={e => { e.currentTarget.style.display = 'none'; }} />}<div><p className="tv4-eyebrow">{b.ageRating} · {b.format}</p><h2>{b.movieTitle}</h2><p>Khách đặt vé: <strong>{order.contact.name}</strong></p></div></div>
       <dl className="order-facts"><div><dt>Cụm rạp</dt><dd>{b.cinemaName}</dd></div><div><dt>Phòng chiếu</dt><dd>{b.roomName}</dd></div><div><dt>Suất chiếu</dt><dd>{dateTime(b.startsAt)}</dd></div><div><dt>Ghế đã chọn</dt><dd className="order-gold">{b.seats.join(', ')}</dd></div></dl>
@@ -52,7 +52,7 @@ export default function OrderDetail({ order, showPayments = true }) {
     </div>
     <aside className="order-stub"><p className="tv4-eyebrow">THÔNG TIN ĐƠN ĐẶT VÉ</p><strong className="order-code">{order.orderCode}</strong><button className="tv4-text-button" onClick={copy}><Copy size={15} /> Sao chép mã đơn</button><p role="status">{notice}</p>
       {paid ? <>{qr ? <img className="order-qr" src={qr} alt="Mã QR vé điện tử" /> : <p role="status">{qrError || 'Đang tạo mã QR…'}</p>}<strong className="order-code">{order.ticketCode}</strong><p><CheckCircle2 size={16} /> {demo ? 'QR minh họa, không có giá trị vào rạp.' : 'Mã QR nhận diện vé đã lưu. Chức năng quét soát vé tại rạp chưa triển khai.'}</p></> : <div className="order-no-qr"><Ticket size={42} /><h3>Chưa phát hành vé</h3><p>Chỉ đơn thanh toán thành công mới có mã QR.</p>{['pending', 'payment_failed'].includes(order.status) && <p>Ghế được giữ đến {dateTime(b.expiresAt)}.</p>}</div>}
-      <p className="tv4-muted">{demo ? 'Dữ liệu mẫu của phiên trình duyệt.' : 'Thanh toán thử nghiệm trong đồ án, không thu tiền thật. Chưa gửi email/SMS.'}</p>
+      <p className="tv4-muted" role="status">{demo ? 'Dữ liệu mẫu của phiên trình duyệt.' : order.emailDelivery?.status === 'sent' ? `Email vé đã gửi đến ${order.emailDelivery.recipient}. Hãy kiểm tra cả thư mục Spam.` : ['queued', 'sending'].includes(order.emailDelivery?.status) ? `Email vé đang chờ gửi đến ${order.emailDelivery.recipient}. Bạn vẫn có thể dùng vé trên website.` : order.emailDelivery?.status === 'failed' ? 'Chưa gửi được email vé. Vé vẫn được lưu trong tài khoản; vui lòng liên hệ hỗ trợ nếu cần.' : 'Vé được lưu trong tài khoản. Chưa có email xác nhận được gửi cho đơn này.'}</p>
     </aside>
   </section>;
 }

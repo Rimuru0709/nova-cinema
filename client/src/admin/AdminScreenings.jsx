@@ -178,6 +178,13 @@ export default function AdminScreenings() {
     }
   }
 
+  function updateFilter(patch) {
+    const next = { ...draft, ...patch };
+    setDraft(next);
+    setApplied(next);
+    setScanned(false);
+  }
+
   return <div className="nova-screenings">
     <div className="sched-heading">
       <div><p className="sched-crumb">NOVA Command › Điều hành rạp › AD04</p><h1>Quản lý Lịch chiếu & Suất chiếu rạp</h1>
@@ -191,16 +198,16 @@ export default function AdminScreenings() {
     <RequestState state={options} />
     <form className="sched-panel sched-filters" onSubmit={event => { event.preventDefault(); setApplied(draft); setScanned(false); }}>
       <label>Cụm rạp<select value={draft.cinemaId || String(cinemas[0]?.id ?? '')}
-        onChange={event => setDraft({ ...draft, cinemaId: event.target.value, roomId: '' })}>
+        onChange={event => updateFilter({ cinemaId: event.target.value, roomId: '' })}>
         {!cinemas.length && <option value="">Chưa có cụm rạp</option>}
         {cinemas.map(cinema => <option key={cinema.id} value={cinema.id}>{cinema.name}</option>)}
       </select></label>
-      <label>Phòng chiếu<select value={draft.roomId} onChange={event => setDraft({ ...draft, roomId: event.target.value })}>
+      <label>Phòng chiếu<select value={draft.roomId} onChange={event => updateFilter({ roomId: event.target.value })}>
         <option value="">Tất cả phòng</option>
         {rooms.filter(room => sameId(room.cinemaId, draft.cinemaId || cinemas[0]?.id)).map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
       </select></label>
-      <label>Ngày khai thác<input required type="date" value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} /></label>
-      <label>Phim<select value={draft.movieId} onChange={event => setDraft({ ...draft, movieId: event.target.value })}>
+      <label>Ngày khai thác<input required type="date" value={draft.date} onChange={event => updateFilter({ date: event.target.value })} /></label>
+      <label>Phim<select value={draft.movieId} onChange={event => updateFilter({ movieId: event.target.value })}>
         <option value="">Tất cả phim</option>
         {movies.map(movie => <option key={movie.id} value={movie.id}>{movie.title}</option>)}
       </select></label>

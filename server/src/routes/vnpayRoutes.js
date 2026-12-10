@@ -1,3 +1,4 @@
+import { enqueueTicketEmail } from '../services/ticketEmail.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
@@ -93,6 +94,7 @@ router.get('/ipn', async (req, res) => {
     // Keep review cases pending; never report a gateway success as a failed payment or issue a ticket for it.
     await db.query('UPDATE payments SET status=?,failure_reason=?,completed_at=? WHERE id=?',
       [state === 'applied' ? 'succeeded' : state === 'needs_review' ? 'pending' : 'failed', reason, state === 'needs_review' ? null : new Date(), payment.id]);
+    if (state === 'applied') await enqueueTicketEmail(db, order.id);
     await db.commit(); return reply('00', 'Confirm success');
   } catch (error) {
     if (db) await db.rollback();

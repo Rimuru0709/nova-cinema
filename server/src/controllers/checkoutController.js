@@ -1,3 +1,4 @@
+import { enqueueTicketEmail, ticketEmailStatus } from '../services/ticketEmail.js';
 import { randomUUID } from 'node:crypto';
 import pool from '../config/db.js';
 import { cleanExpiredHolds } from '../services/seatHoldService.js';
@@ -107,6 +108,7 @@ export async function processPayment(req, res) {
       await db.query("UPDATE bookings SET status = 'paid', paid_at = NOW(), qr_token = ? WHERE id = ?", [`NOVA-${randomUUID()}`, order.id]);
       await db.query("UPDATE showtime_seats SET state = 'booked', booking_id = ?, hold_id = NULL, held_until = NULL WHERE hold_id = ? AND state = 'held'", [order.id, hold.id]);
       await db.query("UPDATE seat_holds SET status = 'converted' WHERE id = ?", [hold.id]);
+      await enqueueTicketEmail(db, order.id);
     } else await db.query("UPDATE bookings SET status = 'payment_failed' WHERE id = ?", [order.id]);
     await db.commit();
     res.json({ success: true, data: { bookingId: order.id, bookingCode: order.booking_code, status: paid ? 'paid' : 'payment_failed' } });
@@ -120,6 +122,7 @@ export async function receiptFor(row) {
   const [payments] = await pool.query('SELECT method,status,transaction_code,amount,created_at,completed_at,failure_reason FROM payments WHERE booking_id = ? ORDER BY id DESC', [row.id]);
   return { version: 2, source: 'database', id: row.id, status: row.status, demoBooking: false, isMock: true,
     orderCode: row.booking_code, ticketCode: row.qr_token, confirmedAt: row.paid_at || row.created_at,
+    emailDelivery: await ticketEmailStatus(row.id),
     createdAt: row.created_at, paidAt: row.paid_at, method: payments.find(p => p.status === 'succeeded')?.method || payments[0]?.method || 'mock', payments,
     seatLines: seats.map(s => ({ label: s.seat_label, unitPrice: Number(s.unit_price) })),
     booking: { holdId: row.hold_id, showtimeId: row.showtime_id, movieTitle: row.movie_title, poster: row.poster_url, ageRating: row.age_rating,
