@@ -139,6 +139,33 @@ export async function getBooking(req, res) {
   if (!rows[0]) reject(404, 'Không tìm thấy đơn hàng của bạn.');
   res.set('Cache-Control', 'no-store').json({success: true, data: await receiptFor(rows[0])});
 }
+export async function getMemberSummary(_req, res) {
+  const pointsStep = 1_000;
+  const platinumTarget = 5_000_000;
+  const [[summary]] = await pool.execute(
+    `SELECT YEAR(CURRENT_DATE()) AS year,
+            COALESCE(SUM(total_amount), 0) AS total,
+            COALESCE(SUM(FLOOR(total_amount / ?)), 0) AS points,
+            COUNT(DISTINCT showtime_id) AS showtimes
+     FROM bookings
+     WHERE user_id = ? AND status = 'paid'
+       AND paid_at >= MAKEDATE(YEAR(CURRENT_DATE()), 1)
+       AND paid_at < MAKEDATE(YEAR(CURRENT_DATE()) + 1, 1)`,
+    [pointsStep, res.locals.account.id],
+  );
+  res.set('Cache-Control', 'no-store').json({
+    success: true,
+    data: {
+      year: summary.year,
+      total: Number(summary.total),
+      points: Number(summary.points),
+      showtimes: Number(summary.showtimes),
+      pointsStep,
+      platinumTarget,
+    },
+  });
+}
+
 export async function listBookings(req, res) {
   await cleanExpiredHolds();
   if (req.query.status && !['all', 'paid'].includes(req.query.status)) reject(400, 'Bộ lọc trạng thái không hợp lệ.');

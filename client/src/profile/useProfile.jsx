@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { bookingApi } from "../checkout/bookingApi.js";
 
 export const navigation = [
     ["Trang chủ", "#trang-chu"],
@@ -13,12 +14,6 @@ export const benefits = [
     ["Giữ chỗ trước 24 giờ", "Ưu tiên đặt vé sớm cho các suất chiếu nổi bật."],
     ["Canapés & Lounge", "Thư giãn tại không gian VIP Gold Lounge."],
     ["Ưu đãi bắp nước", "Khám phá ưu đãi dành riêng cho hội viên."],
-];
-
-export const stats = [
-    ["Nova Points", "1.250"],
-    ["Chi tiêu năm nay", "4.250.000 ₫"],
-    ["Suất chiếu đã xem", "18"],
 ];
 
 function openLogin() {
@@ -48,6 +43,10 @@ export default function useProfile() {
     const [loggingOut, setLoggingOut] = useState(false);
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
+    const [memberSummary, setMemberSummary] = useState(null);
+    const [memberSummaryError, setMemberSummaryError] = useState("");
+    const [memberAttempt, setMemberAttempt] = useState(0);
+    const memberId = user?.role === "user" ? user.id : null;
 
     useEffect(() => {
         const controller = new AbortController();
@@ -101,6 +100,24 @@ export default function useProfile() {
         loadCinemas();
         return () => controller.abort();
     }, [attempt]);
+
+    useEffect(() => {
+        if (!memberId) return;
+        const controller = new AbortController();
+        bookingApi("/member-summary", null, controller.signal)
+            .then((summary) => {
+                if (!controller.signal.aborted) setMemberSummary(summary);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setMemberSummaryError("Chưa tải được dữ liệu tích lũy. Vui lòng thử lại.");
+            });
+        return () => controller.abort();
+    }, [memberId, memberAttempt]);
+
+    function retryMemberSummary() {
+        setMemberSummaryError("");
+        setMemberAttempt((current) => current + 1);
+    }
 
     function retry() {
         setLoading(true);
@@ -224,6 +241,7 @@ export default function useProfile() {
 
     return {
         user, loading, loggingOut, error, retry, logout,
+        memberSummary, memberSummaryError, retryMemberSummary,
         profile, profileReady, cinemas, saving, saveResult, updateProfileField, saveProfile,
         changingPassword, passwordError, changePassword,
     };
