@@ -29,11 +29,48 @@ import {
 } from "lucide-react";
 import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 
-import useProfile, { benefits, stats } from "./useProfile.jsx";
+import useProfile, { benefits } from "./useProfile.jsx";
 import "./profile.css";
 
 const benefitIcons = [Armchair, Wine, Percent];
-const statNotes = ["≈ 125.000 VNĐ", "Mục tiêu: 5.0M", "+4 so với 2024"];
+const number = new Intl.NumberFormat("vi-VN");
+const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
+
+function MembershipProgress({ summary, error, onRetry }) {
+    const remaining = summary ? Math.max(0, summary.platinumTarget - summary.total) : 0;
+    const progress = summary ? Math.min(100, Math.floor(100 * summary.total / summary.platinumTarget)) : 0;
+
+    return (
+        <section className="np-panel np-points" id="tich-luy-nova">
+            <div className="np-points-heading">
+                <h2><ChartNoAxesColumnIncreasing size={16} /> Tích lũy & Thăng hạng</h2>
+                {summary && <span>Kỳ đánh giá {summary.year}</span>}
+            </div>
+            {error ? (
+                <>
+                    <p className="np-error" role="alert">{error}</p>
+                    <button className="np-button" type="button" onClick={onRetry}>Thử lại</button>
+                </>
+            ) : !summary ? (
+                <p className="np-muted" role="status">Đang tải điểm và hạng hội viên…</p>
+            ) : (
+                <>
+                    <div className="np-stats">
+                        <div><small>Điểm Nova</small><strong>{number.format(summary.points)}</strong><span>1 điểm mỗi {currency.format(summary.pointsStep)}</span></div>
+                        <div><small>Giá trị đơn năm nay</small><strong>{currency.format(summary.total)}</strong><span>Mục tiêu {currency.format(summary.platinumTarget)}</span></div>
+                        <div><small>Suất đã đặt</small><strong>{number.format(summary.showtimes)}</strong><span>Đơn đã xác nhận</span></div>
+                    </div>
+                    <label className="np-progress-label">
+                        Tiến độ lên <strong>Platinum Tier</strong> <span>{progress}%</span>
+                        <progress max="100" value={progress} />
+                    </label>
+                    <p className="np-points-note">{remaining > 0 ? <>Cần thêm <strong>{currency.format(remaining)}</strong> giá trị đơn để đạt Platinum.</> : "Bạn đã đạt Platinum Tier trong kỳ này."}</p>
+                    <p className="np-points-note">Tính theo đơn đã xác nhận, gồm đơn thử nghiệm.</p>
+                </>
+            )}
+        </section>
+    );
+}
 
 function AccountField({ id, label, icon: Icon, hint, required, children }) {
     return (
@@ -53,10 +90,12 @@ function AccountField({ id, label, icon: Icon, hint, required, children }) {
 export default function ProfilePage({ onNavigate }) {
     const {
         user, loading, loggingOut, error, retry, logout,
+        memberSummary, memberSummaryError, retryMemberSummary,
         profile, profileReady, cinemas, saving, saveResult, updateProfileField, saveProfile,
         changingPassword, passwordError, changePassword,
     } = useProfile();
     const isAdmin = user?.role === "admin";
+    const tier = memberSummary && (memberSummary.total >= memberSummary.platinumTarget ? "Platinum" : "Gold");
     const profileChanged = user && Object.keys(profile).some(
         (field) => profile[field] !== (user[field] ?? ""),
     );
@@ -103,8 +142,8 @@ export default function ProfilePage({ onNavigate }) {
                                                 <span className="np-card-badge"><Award size={17} aria-hidden="true" /></span>
                                                 <div><strong>NOVA ELITE</strong><small>PRIORITY PRIVILEGES</small></div>
                                             </div>
-                                            <span className="np-gold-chip" aria-label="Gold Tier VIP, thẻ mẫu">
-                                                <Star size={10} aria-hidden="true" /> GOLD TIER VIP
+                                            <span className="np-gold-chip">
+                                                <Star size={10} aria-hidden="true" /> {tier ? `${tier.toUpperCase()} TIER` : "HỘI VIÊN NOVA"}
                                             </span>
                                         </div>
                                         <div className="np-card-number">
@@ -112,40 +151,17 @@ export default function ProfilePage({ onNavigate }) {
                                                 <CreditCard size={33} aria-hidden="true" />
                                                 <Nfc size={15} aria-hidden="true" />
                                             </span>
-                                            <span>•••• 8899 2025</span>
+                                            <span>#NV-{user.id}</span>
                                         </div>
                                         <div className="np-card-bottom">
                                             <div>
                                                 <small>CHỦ THẺ DANH DỰ</small>
                                                 <strong className="np-card-name">{user.fullName}</strong>
                                             </div>
-                                            <div className="np-card-expiry">
-                                                <small>HIỆU LỰC MẪU</small>
-                                                <strong>12 / 2028</strong>
-                                            </div>
                                         </div>
                                     </section>
 
-                                    <section className="np-panel np-points" id="tich-luy-nova">
-                                        <div className="np-points-heading">
-                                            <h2><ChartNoAxesColumnIncreasing size={16} /> Tích lũy & Thăng hạng</h2>
-                                            <span>Kỳ đánh giá 2025</span>
-                                        </div>
-                                        <div className="np-stats">
-                                            {stats.map(([label, value], index) => (
-                                                <div key={label}>
-                                                    <small>{label}</small>
-                                                    <strong>{index === 1 ? "4.25M" : value}</strong>
-                                                    <span>{statNotes[index]}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <label className="np-progress-label">
-                                            Tiến độ thăng hạng <strong>Platinum Tier</strong> <span>85%</span>
-                                            <progress max="100" value="85" />
-                                        </label>
-                                        <p className="np-points-note">Cần thêm <strong>750.000 VNĐ</strong> để đạt Platinum · Minh họa</p>
-                                    </section>
+                                    <MembershipProgress summary={memberSummary} error={memberSummaryError} onRetry={retryMemberSummary} />
                                 </>
                             )}
 
@@ -170,11 +186,15 @@ export default function ProfilePage({ onNavigate }) {
                                     <>
                                         <a href="#tich-luy-nova" onClick={scrollWithinProfile}>
                                             <Ticket size={16} /> <span>Tích lũy & Điểm Nova</span>
-                                            <small>1.250 pt</small>
+                                            {memberSummary && <small>{number.format(memberSummary.points)} pt</small>}
                                         </a>
                                         <a href="#dac-quyen-hoi-vien" onClick={scrollWithinProfile}>
                                             <Gift size={16} /> <span>Ưu đãi & Quà tặng VIP</span>
-                                            <small className="np-shortcut-tag">Gold</small>
+                                            {tier && <small className="np-shortcut-tag">{tier}</small>}
+                                        </a>
+                                        <a href="#ve-cua-toi">
+                                            <Ticket size={16} /> <span>Vé của tôi</span>
+                                            <ChevronRight size={13} aria-hidden="true" />
                                         </a>
                                     </>
                                 )}
@@ -194,13 +214,13 @@ export default function ProfilePage({ onNavigate }) {
                                     <strong>Hỗ trợ hội viên</strong>
                                     <p>Dành cho hội viên NOVA Elite</p>
                                 </div>
-                                <a href="#lien-he" onClick={(event) => followLink(event, "#lien-he")}>Liên hệ</a>
+                                <a href="#lien-he">Liên hệ</a>
                             </section>}
                         </aside>
 
                         <div className="np-stack">
                             {!isAdmin && <section className="np-panel" id="dac-quyen-hoi-vien">
-                                <h2><Crown size={20} /> Đặc quyền Gold Tier</h2>
+                                <h2><Crown size={20} /> Đặc quyền hội viên</h2>
                                 <div className="np-benefits">
                                     {benefits.map(([title, description], index) => {
                                         const Icon = benefitIcons[index];

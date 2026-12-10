@@ -130,8 +130,16 @@ function trailerUrl(title) {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} official trailer`)}`;
 }
 
-function hideBrokenImage(event) {
-  event.currentTarget.style.display = "none";
+function handlePosterError(event, movieId) {
+  const image = event.currentTarget;
+  const poster = MOVIES_DATA.find((movie) => movie.id === movieId)?.poster;
+
+  if (poster && poster !== image.getAttribute("src")) {
+    image.src = poster;
+    return;
+  }
+
+  image.style.display = "none";
 }
 
 async function getApiData(path, signal) {
@@ -271,7 +279,7 @@ export default function useHome() {
       title: movie.title,
       content: (
         <div className="movie-detail">
-          <img src={movie.image} alt={`Poster ${movie.title}`} onError={hideBrokenImage} />
+          <img src={movie.image} alt={`Poster ${movie.title}`} onError={(event) => handlePosterError(event, movie.id)} />
           <div>
             <span className="text-gold">{movie.genre}</span>
             <p><strong>Thời lượng:</strong> {movie.duration} phút</p>
@@ -355,7 +363,7 @@ export default function useHome() {
 
   return {
     HERO_IMAGE, movies, upcomingMovies, experiences, cinemas, showtimes, filters, heroMovies,
-    getToday, formatDate, formatReviewCount, getDaysUntil, trailerUrl, hideBrokenImage,
+    getToday, formatDate, formatReviewCount, getDaysUntil, trailerUrl, handlePosterError,
     query, setQuery, activeFilter, setActiveFilter,
     heroIndex, setHeroIndex, selectedMovieId, setSelectedMovieId, cinema, setCinema, date, setDate, time, setTime,
     interestedMovies, modal, setModal, featuredMovie, visibleMovies,

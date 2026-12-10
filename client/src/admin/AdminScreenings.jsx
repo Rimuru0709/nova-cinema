@@ -26,7 +26,7 @@ export function AdminFilmLibrary() {
   );
   return <div className="nova-screenings">
     <div className="sched-heading">
-      <div><p className="sched-crumb">NOVA Command › Điều hành rạp › AD02</p><h1>Kho phim & Suất chiếu</h1><p>Tra cứu phim và mở lịch chiếu theo từng tác phẩm.</p></div>
+      <div><p className="sched-crumb">NOVA Command › Điều hành rạp</p><h1>Kho phim & Suất chiếu</h1><p>Tra cứu phim và mở lịch chiếu theo từng tác phẩm.</p></div>
       <a className="tv4-button" href="#admin/ad04"><CalendarDays size={17} /> Quản lý lịch chiếu</a>
     </div>
     <section className="sched-panel">
@@ -180,7 +180,7 @@ export default function AdminScreenings() {
 
   return <div className="nova-screenings">
     <div className="sched-heading">
-      <div><p className="sched-crumb">NOVA Command › Điều hành rạp › AD04</p><h1>Quản lý Lịch chiếu & Suất chiếu rạp</h1>
+      <div><p className="sched-crumb">NOVA Command › Điều hành rạp</p><h1>Quản lý Lịch chiếu & Suất chiếu rạp</h1>
         <p>Điều phối lịch theo phòng, kiểm tra trùng giờ và giá vé.</p></div>
       <div className="sched-actions">
         <button type="button" className="tv4-secondary" onClick={() => setRefresh(value => value + 1)}><RefreshCw size={16} /> Tải lại</button>

@@ -136,7 +136,7 @@ function App() {
       setSelectedShowtimeId(state.showtimeId || "");
       if (state.movieId) {
         setSelectedMovieId(state.movieId);
-        setSelectedMovieData(null);
+        setSelectedMovieData((movie) => movie?.id === state.movieId ? movie : null);
       }
       if (state.orderCode !== undefined) {
         setSelectedOrderCode(state.orderCode);
