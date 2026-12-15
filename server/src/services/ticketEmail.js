@@ -4,6 +4,14 @@ import pool from '../config/db.js';
 import { ticketEmailMessage } from './ticketEmailTemplate.js';
 
 export const emailEnabled = () => process.env.MAIL_ENABLED === 'true';
+export function validateTicketEmail(value) {
+  const email = typeof value === 'string' ? value.trim() : '';
+  if (email.length > 254 || !/^[a-zA-Z0-9._%+'-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(email)
+    || email.includes('..') || email.startsWith('.') || email.includes('.@') || /^admin@nova\.vn$/i.test(email)) {
+    throw Object.assign(new Error('Email tài khoản không hợp lệ. Vui lòng kiểm tra thông tin tài khoản.'), { statusCode: 400 });
+  }
+  return email;
+}
 export function mailConfig(env = process.env) {
   const user = (env.SMTP_USER || '').trim(), pass = env.SMTP_PASS || '';
   const host = (env.SMTP_HOST || 'smtp.gmail.com').trim(), port = Number(env.SMTP_PORT || 465);
@@ -21,7 +29,7 @@ export async function enqueueTicketEmail(db, bookingId) {
   if (!emailEnabled()) return;
   await db.query(`INSERT INTO ticket_emails(booking_id,recipient,message_key)
     SELECT b.id,u.email,? FROM bookings b JOIN users u ON u.id=b.user_id
-    WHERE b.id=? AND b.status='paid' AND b.qr_token IS NOT NULL
+    WHERE b.id=? AND b.status='paid' AND b.qr_token IS NOT NULL AND u.email <> 'admin@nova.vn'
     ON DUPLICATE KEY UPDATE booking_id=ticket_emails.booking_id`, [randomUUID(), bookingId]);
 }
 
@@ -53,7 +61,9 @@ export async function deliverNextTicketEmail({ database = pool, transport, confi
   const job = await claimEmail(database, bookingId);
   if (!job) return false;
   try {
-    const [[order]] = await database.query(`SELECT b.*,u.full_name,m.title AS movie_title,s.starts_at,c.name AS cinema_name,r.name AS room_name,
+    const [[order]] = await database.query(`SELECT b.*,
+      u.email AS owner_email, u.full_name,
+      m.title AS movie_title,s.starts_at,c.name AS cinema_name,r.name AS room_name,
       (SELECT method FROM payments WHERE booking_id=b.id AND status='succeeded' ORDER BY id DESC LIMIT 1) AS method
       FROM bookings b JOIN users u ON u.id=b.user_id JOIN showtimes s ON s.id=b.showtime_id JOIN movies m ON m.id=s.movie_id
       JOIN rooms r ON r.id=s.room_id JOIN cinemas c ON c.id=r.cinema_id WHERE b.id=?`, [job.booking_id]);
@@ -61,11 +71,17 @@ export async function deliverNextTicketEmail({ database = pool, transport, confi
       await database.query("UPDATE ticket_emails SET status='cancelled',lease_token=NULL,lease_until=NULL WHERE booking_id=? AND lease_token=?", [job.booking_id, job.lease_token]);
       return true;
     }
+    // Recheck the owner even for jobs queued before the account-only delivery change.
+    const recipient = validateTicketEmail(order.owner_email);
+    if (recipient !== job.recipient) {
+      await database.query('UPDATE ticket_emails SET recipient=? WHERE booking_id=? AND lease_token=?',
+        [recipient, job.booking_id, job.lease_token]);
+    }
     [order.seats] = await database.query('SELECT seat_label FROM booking_seats WHERE booking_id=? ORDER BY seat_label', [job.booking_id]);
     [order.items] = await database.query('SELECT product_name,quantity,unit_price FROM booking_items WHERE booking_id=?', [job.booking_id]);
-    const message = await ticketEmailMessage(order, { ...config, recipient: job.recipient, messageKey: job.message_key });
+    const message = await ticketEmailMessage(order, { ...config, recipient, messageKey: job.message_key });
     const result = await transport.sendMail(message);
-    if (!result.accepted?.some(value => String(value).toLowerCase() === job.recipient.toLowerCase())) throw Object.assign(new Error('MAIL_NOT_ACCEPTED'), { code: 'ERECIPIENT' });
+    if (!result.accepted?.some(value => String(value).toLowerCase() === recipient.toLowerCase())) throw Object.assign(new Error('MAIL_NOT_ACCEPTED'), { code: 'ERECIPIENT' });
     await database.query("UPDATE ticket_emails SET status='sent',sent_at=NOW(),last_error=NULL,lease_token=NULL,lease_until=NULL WHERE booking_id=? AND lease_token=?", [job.booking_id, job.lease_token]);
   } catch (error) {
     // Never persist SMTP responses or credentials: they may contain personal data.
@@ -81,6 +97,7 @@ export async function startTicketEmailWorker() {
   if (!emailEnabled()) return;
   const config = mailConfig();
   await pool.query('SELECT booking_id FROM ticket_emails LIMIT 0');
+  await pool.query('SELECT recipient_email FROM booking_recipients LIMIT 0');
   const transport = nodemailer.createTransport(config.smtp);
   let running = false;
   const tick = async () => {

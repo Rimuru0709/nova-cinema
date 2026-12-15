@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import nodemailer from 'nodemailer';
 import pool from '../src/config/db.js';
 import { deliverNextTicketEmail, enqueueTicketEmail, mailConfig, ticketEmailStatus } from '../src/services/ticketEmail.js';
 import { ticketEmailMessage } from '../src/services/ticketEmailTemplate.js';
@@ -24,8 +25,22 @@ test('Email escapes user content, includes inline QR and correct Vietnam time; u
   assert.match(message.html, /&lt;script&gt;/); assert.match(message.html, /19:00/);
   assert.match(message.text, /C7/); assert.match(message.text, /135\.000/);
   assert.match(message.html, /https:\/\/novacinema.id.vn\/#xac-nhan-dat-ve\/NC-TEST/);
-  assert.equal(message.attachments[0].cid, 'nova-ticket-qr');
-  assert.equal(message.attachments[0].content.subarray(1, 4).toString(), 'PNG');
+  const [qr] = message.attachments;
+  assert.match(qr.cid, /^qr-[a-f0-9-]+@novacinema\.id\.vn$/);
+  assert.equal(qr.content.subarray(1, 4).toString(), 'PNG');
+  assert.match(message.html, /<td [^>]*align="center"[^>]*>\s*<img src="cid:/);
+  const resend = await ticketEmailMessage(order, { ...config, recipient: 'test@example.invalid', messageKey: randomUUID() });
+  assert.notEqual(resend.attachments[0].cid, qr.cid);
+  assert.deepEqual(resend.attachments[0].content, qr.content);
+  // Inspect the serialized MIME parts without opening an SMTP connection.
+  const transport = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' });
+  const raw = (await transport.sendMail(message)).message.toString();
+  assert.match(raw, /Content-Type: multipart\/related;/i);
+  assert.equal(raw.match(/Content-Type: image\/png/gi)?.length, 1);
+  assert.ok(raw.replace(/=\r?\n/g, '').includes(`cid:${qr.cid}"`));
+  assert.ok(raw.includes(`Content-ID: <${qr.cid}>`));
+  assert.match(raw, /Content-Disposition: inline\r?\n/i);
+  assert.doesNotMatch(raw, /Content-Disposition: attachment|filename=/i);
   await assert.rejects(ticketEmailMessage({ ...order, status: 'pending' }, config));
 });
 

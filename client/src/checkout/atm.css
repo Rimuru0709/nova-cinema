@@ -1,0 +1,113 @@
+.atm-page {
+  --rose: #c81071;
+  --line: #e7e7ef;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(#fff9fc, #fff 72%);
+  font: 14px/1.5 "Be Vietnam Pro", Arial, sans-serif;
+  color: #1b2337;
+}
+.atm-page :is(p, h1, h2, dd, dl) { margin: 0; }
+.atm-page a, .atm-page button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.atm-page a { color: #0865bd; text-decoration: none; }
+.atm-page button { color: inherit; background: transparent; font: inherit; border: none; cursor: pointer; }
+.atm-page a:hover { text-decoration: underline; }
+.atm-page :is(a,button):focus-visible { outline: 3px solid #5598fd; outline-offset: 3px; }
+.atm-page svg { flex-shrink: 0; }
+.atm-shell { width: min(930px, 92%); margin-inline: auto; }
+.atm-page header { background: #fff; border-bottom: 1px solid var(--line); }
+.atm-page header .atm-shell, .atm-page footer .atm-shell { display: flex; align-items: center; gap: 18px; padding-block: 16px; }
+.atm-page header img, .atm-merchant img { width: 39px; height: 39px; border-radius: 9px; }
+.atm-page header a:first-child { font-size: 17px; color: #13243d; font-weight: 800; }
+.atm-page header span { border-left: 1px solid #ddd; padding-left: 18px; color: #58637a; }
+.atm-page header a:last-child, .atm-page footer a { margin-left: auto; font-size: 13px; }
+.atm-page .atm-notice {
+  margin: 22px 0; padding: 10px 14px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 13px; border-radius: 7px; background: #eff5ff; color: #334d75;
+}
+.atm-layout {
+  display: grid; grid-template-columns: minmax(264px, 1fr) minmax(0, 2.1fr);
+  gap: 18px 26px; margin-bottom: 42px; align-items: start;
+}
+.atm-box { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; }
+.atm-info h2 { font-size: 17px; }
+.atm-info dl > div { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.atm-info dl > div:last-child { padding-bottom: 0; border: none; }
+.atm-page dt { color: #677289; font-size: 13px; margin-bottom: 6px; }
+.atm-page dd { font-weight: 600; overflow-wrap: anywhere; }
+.atm-page .atm-merchant, .atm-reference { display: flex; align-items: center; gap: 10px; }
+.atm-info code { font: 600 12px/1.5 Consolas, monospace; user-select: all; }
+.atm-reference button { color: var(--rose); padding: 4px; }
+.atm-page .atm-total { font-size: 26px; font-weight: 500; }
+.atm-page .atm-muted, .atm-info dd[role="status"] { font-weight: 400; font-size: 13px; color: #626c80; margin-top: 5px; }
+.atm-time { background: #fff6e5; color: #a84d00; text-align: center; padding: 14px; margin-top: 14px; border-radius: 9px; }
+.atm-time div { display: flex; justify-content: center; gap: 10px; margin-top: 7px; }
+.atm-time span { padding: 5px 11px; border-radius: 7px; background: #ffe7c1; font-size: 12px; }
+.atm-time b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.atm-main {
+  padding: 30px clamp(22px, 4vw, 65px); box-shadow: 0 3px 16px #4613350d;
+  display: grid; justify-items: center; align-content: center; min-height: 490px; gap: 20px;
+}
+.atm-main:first-child { grid-column: 1/-1; width: min(100%, 560px); justify-self: center; min-height: 300px; }
+.atm-main h1 { font-size: clamp(17px, 2.5vw, 21px); line-height: 1.4; display: flex; align-items: center; gap: 9px; }
+.atm-main h1 svg, .atm-help svg { color: #0876dd; }
+.atm-card {
+  display: block; width: min(100%, 276px); height: auto; border-radius: 10px;
+  box-shadow: 0 10px 22px -12px #ae155774;
+}
+.atm-form { display: grid; gap: 22px; width: 100%; min-width: 0; padding-top: 10px; }
+.atm-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; }
+.atm-details label { min-width: 0; border: 1px solid #adb9cc; border-radius: 7px; padding: 0 12px 10px; cursor: text; }
+.atm-details span { display: block; width: fit-content; color: #596880; margin: -10px 0 4px -4px; padding: 0 4px; font-size: 12px; background: #fff; }
+.atm-details label:focus-within { border-color: var(--rose); box-shadow: 0 0 0 2px #c8107117; }
+.atm-details label:focus-within span { color: var(--rose); }
+.atm-details input {
+  display: block; width: 100%; min-width: 0; border: 0; outline: none; padding: 0;
+  font: inherit; color: inherit; background: transparent; caret-color: var(--rose);
+}
+.atm-details input::placeholder { color: #748098; font-size: 13px; }
+.atm-page .atm-submit { width: 100%; font-weight: 700; border-radius: 8px; padding: 13px 20px; background: var(--rose); color: white; }
+.atm-submit:hover { background: #a4095c; }
+.atm-submit:disabled { cursor: wait; opacity: .65; }
+.atm-main .atm-muted { text-align: center; margin: -6px 0 0; max-width: 370px; }
+.atm-page .atm-back { color: var(--rose); font-weight: 600; justify-self: center; grid-column: 1; }
+.atm-support { grid-column: 2; min-width: 0; }
+.atm-banks { margin-bottom: 16px; background: white; border-radius: 10px; overflow: hidden; }
+.atm-banks img { display: block; width: 100%; height: auto; }
+.atm-help { display: flex; align-items: flex-start; gap: 9px; color: #546079; font-size: 13px; }
+.atm-help strong { color: #273b57; }
+.atm-help p { margin-top: 4px; }
+.atm-state { display: grid; text-align: center; gap: 15px; justify-items: center; }
+.atm-page footer { margin-top: auto; border-top: 1px solid var(--line); color: #68748a; font-size: 13px; }
+@media (max-width: 760px) {
+  .atm-shell { width: min(94%, 515px); }
+  .atm-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .atm-support, .atm-page .atm-back { grid-column: 1; }
+  .atm-page header span { display: none; }
+  .atm-page header .atm-shell, .atm-page footer .atm-shell { gap: 6px; }
+  .atm-page .atm-notice { margin: 14px 0; font-size: 12px; }
+  .atm-box { padding: 18px; }
+  .atm-info dl > div { padding: 9px 0; }
+  .atm-info dl > div:first-child, .atm-info dl > div:last-child { display: flex; align-items: center; justify-content: space-between; }
+  .atm-merchant img { width: 24px; height: 24px; }
+  .atm-info .atm-total { font-size: 21px; }
+  .atm-time, .atm-time div { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; }
+  .atm-time { padding: 8px; }
+  .atm-time div { margin-top: 0; }
+  .atm-time span { padding: 5px; }
+  .atm-time b { display: inline; font-size: 13px; margin-right: 3px; }
+  .atm-details { gap: 18px 8px; }
+  .atm-details label { padding-inline: 8px; }
+  .atm-details input { font-size: 16px; }
+  .atm-main { min-height: 0; }
+  .atm-card { width: min(100%, 245px); }
+}
+@media (max-width: 480px) {
+  .atm-details { grid-template-columns: 1fr; }
+  .atm-banks img { width: 200%; max-width: none; }
+  .atm-banks::after {
+    content: ""; display: block; aspect-ratio: 469 / 224;
+    background: url('./atm-banks.png') right bottom / 200% auto no-repeat;
+  }
+}

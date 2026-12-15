@@ -7,7 +7,7 @@ import {
   Lock
 } from 'lucide-react';
 import { SiteHeader, SiteFooter } from "./SiteLayout.jsx";
-import { BOOKING_KEY, readSession, writeSession } from '../combo/cart.js';
+import { BOOKING_KEY, clearHold, readSession, startHold } from '../combo/cart.js';
 import { bookingApi, holdContext } from '../checkout/bookingApi.js';
 import './SeatSelectionModal.css';
 const money = value => Number(value).toLocaleString('vi-VN') + ' đ';
@@ -27,7 +27,9 @@ export default function SeatSelectionModal({ showtimeId, onClose, onNavigate }) 
     if (!previous?.holdId || previous.source !== 'database') return;
     let active = true;
     bookingApi('/holds/' + previous.holdId).then(hold => {
-      if (active && hold.status === 'active') setResume(hold);
+      if (!active) return;
+      if (hold.status === 'active') setResume(hold);
+      else clearHold(previous.holdId);
     }).catch(() => {});
     return () => { active = false; };
   }, []);
@@ -57,7 +59,7 @@ export default function SeatSelectionModal({ showtimeId, onClose, onNavigate }) 
     setBusy(true); setError(''); setAuthRequired(false);
     try {
       const hold = await bookingApi('/hold-seats', { showtimeId: Number(showtimeId), seatIds: selected });
-      if (!writeSession(BOOKING_KEY, holdContext(hold, show))) {
+      if (!startHold(holdContext(hold, show))) {
         await bookingApi('/release-hold', { holdId: hold.holdId });
         throw new Error('Trình duyệt không lưu được phiên đặt vé. Vui lòng cho phép bộ nhớ trang web.');
       }
@@ -77,9 +79,7 @@ export default function SeatSelectionModal({ showtimeId, onClose, onNavigate }) 
     setReleaseError('');
     try {
       await bookingApi('/release-hold', { holdId });
-      if (readSession(BOOKING_KEY, null)?.holdId === holdId) {
-        writeSession(BOOKING_KEY, null);
-      }
+      clearHold(holdId);
       releaseDialog.current?.close();
       setResume(null);
       setNotice('Đã hủy giữ ghế. Bạn có thể chọn ghế mới.');

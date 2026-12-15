@@ -18,7 +18,8 @@ import {
   Trash2
 } from 'lucide-react';
 import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
-import { BOOKING_KEY, CART_KEY, DRAFT_KEY, MAX_QUANTITY, bookingContext, cartLines, cleanCart, normalizeProducts, readSession, writeSession } from './cart.js';
+import { BOOKING_KEY, DRAFT_KEY, MAX_QUANTITY, bookingContext, cartLines, normalizeProducts, readCart, readSession, writeCart, writeSession } from './cart.js';
+import ComboBanner from './ComboBanner.jsx';
 import './combo.css';
 
 const currency = (value) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
@@ -42,13 +43,14 @@ function Quantity({ product, quantity, onChange, disabled }) {
 export default function ComboPage({ review = false }) {
   const [catalog, setCatalog] = useState({ status: 'loading', products: [], error: '' });
   const [attempt, setAttempt] = useState(0);
-  const [cart, setCart] = useState(() => cleanCart(readSession(CART_KEY, {})));
   const [booking] = useState(() => bookingContext(readSession(BOOKING_KEY, null)));
+  const [cart, setCart] = useState(() => readCart(booking?.holdId));
   const [now, setNow] = useState(Date.now);
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
   const heading = useRef(null);
+  const menu = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,7 +70,7 @@ export default function ComboPage({ review = false }) {
     return () => { disposed = true; clearTimeout(timeout); controller.abort(); };
   }, [attempt]);
 
-  useEffect(() => { writeSession(CART_KEY, cart); }, [cart]);
+  useEffect(() => { writeCart(booking?.holdId, cart); }, [booking, cart]);
   useEffect(() => {
     if (!booking) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -94,8 +96,7 @@ export default function ComboPage({ review = false }) {
       return next;
     });
   }
-  function proceed(skip = false) {
-    const currentTime = Date.now();
+  function proceed(currentTime, skip = false) {
     if (booking && Date.parse(booking.expiresAt) <= currentTime) { setNow(currentTime); return; }
     if (!skip && (!ready || missing)) return;
     const chosen = skip ? [] : lines;
@@ -106,7 +107,7 @@ export default function ComboPage({ review = false }) {
       productSubtotal, ticketSubtotal: booking?.ticketSubtotal ?? null,
       total: booking ? booking.ticketSubtotal + productSubtotal : null,
     };
-    if (!writeSession(DRAFT_KEY, draft) || !writeSession(CART_KEY, skip ? {} : cart)) {
+    if (!writeSession(DRAFT_KEY, draft) || !writeCart(booking?.holdId, skip ? {} : cart)) {
       setNotice('Trình duyệt chưa cho phép lưu lựa chọn. Hãy bật bộ nhớ trang web rồi thử lại.'); return;
     }
     if (skip) setCart({});
@@ -131,8 +132,12 @@ export default function ComboPage({ review = false }) {
           {missing && <p role="alert">Một số món không còn được bán. Quay lại thực đơn để cập nhật lựa chọn.</p>}
           <a href="#chon-combo" className="combo-primary"><ArrowLeft size={16} /> Quay lại chỉnh sửa</a>
         </div> : <>
-          <div className="combo-feature"><div><p className="combo-eyebrow">NOVA CINEMA • FRESHLY POPPED</p><h2>Phim hay hơn<br />khi có <span>combo ngon.</span></h2><p>Chọn món yêu thích, sẵn sàng tận hưởng.</p><button type="button" onClick={() => setCategory('combo')}>Khám phá combo <ArrowRight size={16} /></button></div><img src="/combo/combo.svg" alt="Minh họa combo bắp rang và nước uống NOVA" /></div>
-          <div className="combo-toolbar"><div className="combo-tabs" role="group" aria-label="Loại sản phẩm">{tabs.map(({ id, label: title, Icon }) => <button type="button" key={id} aria-pressed={category === id} className={category === id ? 'active' : ''} onClick={() => setCategory(id)}><Icon size={16} />{title}</button>)}</div><label className="combo-search"><Search size={17} /><input aria-label="Tìm bắp nước hoặc combo" placeholder="Tìm món yêu thích…" value={query} onChange={(e) => setQuery(e.target.value)} /></label></div>
+          <ComboBanner category={category} onExplore={(nextCategory) => {
+            setQuery('');
+            setCategory(nextCategory);
+            menu.current?.scrollIntoView({ block: 'start' });
+          }} />
+          <div className="combo-toolbar" ref={menu}><div className="combo-tabs" role="group" aria-label="Loại sản phẩm">{tabs.map(({ id, label: title, Icon }) => <button type="button" key={id} aria-pressed={category === id} className={category === id ? 'active' : ''} onClick={() => setCategory(id)}><Icon size={16} />{title}</button>)}</div><label className="combo-search"><Search size={17} /><input aria-label="Tìm bắp nước hoặc combo" placeholder="Tìm món yêu thích…" value={query} onChange={(e) => setQuery(e.target.value)} /></label></div>
           <div className="combo-section-heading"><h2>{category === 'all' ? 'Thực đơn của NOVA' : tabs.find((t) => t.id === category).label}</h2><span>{ready ? `${visible.length} lựa chọn` : 'Đang tải thực đơn'}</span></div>
           {catalog.status === 'loading' && <div className="combo-empty" role="status"><Popcorn size={30} /><p>Đang chuẩn bị thực đơn cho bạn…</p></div>}
           {catalog.status === 'error' && <div className="combo-empty" role="alert"><Info size={28} /><h3>Chưa tải được thực đơn</h3><p>{catalog.error}</p><button className="combo-secondary" onClick={() => { setCatalog({ status: 'loading', products: [], error: '' }); setAttempt((n) => n + 1); }}><RefreshCw size={15} /> Thử lại</button></div>}
@@ -153,7 +158,7 @@ export default function ComboPage({ review = false }) {
         <div className="combo-totals"><div><span>Tiền vé</span><strong>{booking ? currency(booking.ticketSubtotal) : 'Chưa chọn ghế'}</strong></div><div><span>Tiền bắp nước</span><strong>{ready ? currency(subtotal) : '—'}</strong></div></div>
         <div className="combo-total"><span>{booking ? 'Tổng tạm tính' : 'Tạm tính bắp nước'}<small>{booking ? 'Gồm vé và các món đã chọn' : 'Chưa bao gồm tiền vé'}</small></span><strong aria-live="polite" aria-atomic="true">{ready ? currency(subtotal + (booking?.ticketSubtotal || 0)) : '—'}</strong></div>
         {notice && <p className="combo-warning" role="alert">{notice}</p>}
-        {!review && <><button type="button" className="combo-primary" disabled={!ready || missing || expired} onClick={() => proceed()}>Tiếp tục thanh toán <ArrowRight size={17} /></button><button type="button" className="combo-skip" disabled={expired} onClick={() => proceed(true)}>Bỏ qua bắp nước <ChevronRight size={15} /></button><p className="combo-next-note">Tiếp theo: kiểm tra thông tin vé và thử thanh toán mô phỏng.</p></>}
+        {!review && <><button type="button" className="combo-primary" disabled={!ready || missing || expired} onClick={() => proceed(Date.now())}>Tiếp tục thanh toán <ArrowRight size={17} /></button><button type="button" className="combo-skip" disabled={expired} onClick={() => proceed(Date.now(), true)}>Bỏ qua bắp nước <ChevronRight size={15} /></button><p className="combo-next-note">Tiếp theo: kiểm tra thông tin vé và chọn phương thức thanh toán.</p></>}
         <a className="combo-back" href="#dat-ve"><ArrowLeft size={14} /> {expired ? 'Chọn lại suất và ghế' : 'Quay lại chọn suất'}</a>
       </aside></div>
       <div className="combo-service-strip"><span><Popcorn size={22} /><span><strong>Thêm vị ngon</strong><small>Bắp rang & nước uống yêu thích</small></span></span><span><ShoppingBag size={22} /><span><strong>Lựa chọn linh hoạt</strong><small>Có thể bỏ qua nếu không có nhu cầu</small></span></span><span><Ticket size={22} /><span><strong>Trọn vẹn trải nghiệm</strong><small>Tất cả lựa chọn trong một đơn</small></span></span></div>

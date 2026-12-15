@@ -275,6 +275,16 @@ CREATE TABLE IF NOT EXISTS payments (
 ) ENGINE=InnoDB;
 
 
+CREATE TABLE IF NOT EXISTS atm_transfer_reports (
+  payment_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  transfer_note VARCHAR(140) NULL,
+  bank_name VARCHAR(100) NULL,
+  card_last4 CHAR(4) NULL,
+  cardholder_name VARCHAR(100) NULL,
+  contact_phone VARCHAR(20) NOT NULL,
+  CONSTRAINT fk_atm_report_payment FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- NOVA CINEMA - fictional development data, NOT actual cinema schedules.
 -- Run schema.sql first. Film ids, names, posters and descriptions match the UI.
 -- Ratings, release dates, prices and schedules are demonstration values.
@@ -401,6 +411,28 @@ SELECT demo.* FROM (
     'Hai bắp rang caramel cỡ lớn và bốn ly cola 500 ml.', 210000, NULL
 ) AS demo
 LEFT JOIN products existing ON existing.id = demo.id OR existing.code = demo.code
+WHERE existing.id IS NULL;
+
+INSERT INTO products (code, name, category, description, price, image_url)
+SELECT menu.code, menu.name, 'combo', menu.description, menu.price, menu.image_url
+FROM (
+  SELECT 'COMBO-RAINBOW' AS code, 'Nova Rainbow Combo' AS name,
+    'Gồm 1 ly cầu vồng kèm nước và 1 bắp rang (69oz). Thiết kế ly nhiều màu sắc độc đáo, mang đến trải nghiệm xem phim thú vị.' AS description,
+    159000 AS price, '/combo/nova-rainbow.webp' AS image_url
+  UNION ALL SELECT 'COMBO-BUNNY', 'Nova Bunny Combo',
+    'Gồm 1 ly tai thỏ kèm nước và 1 bắp rang (69oz). Ly nước thiết kế tai thỏ đáng yêu, thích hợp để sưu tầm.',
+    159000, NULL
+  UNION ALL SELECT 'COMBO-SINGLE', 'Nova Single Combo',
+    'Gồm 1 bắp rang (69oz) và 1 nước có gas (22oz). Combo cơ bản dành cho một người xem phim.',
+    79000, NULL
+  UNION ALL SELECT 'COMBO-SWEET', 'Nova Sweet Combo',
+    'Gồm 1 bắp rang (69oz) và 2 nước có gas (22oz). Lựa chọn phù hợp cho các cặp đôi hoặc hai người bạn cùng thưởng thức phim.',
+    105000, NULL
+  UNION ALL SELECT 'COMBO-ICE-CREAM', 'Nova Ice Cream Combo',
+    'Gồm 1 ly Ice Cream kèm nước và 1 bắp rang (69oz). Ly nước lấy cảm hứng từ kem ngọt ngào với thiết kế trẻ trung, bắt mắt.',
+    159000, NULL
+) AS menu
+LEFT JOIN products existing ON existing.code = menu.code OR existing.name = menu.name
 WHERE existing.id IS NULL;
 
 -- Each cinema has all four now-showing demo films across its two rooms.

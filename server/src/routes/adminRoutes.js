@@ -1,8 +1,10 @@
 import express from 'express';
 import pool from '../config/db.js';
 import { requireSession, requireAdmin } from './auth.js';
+import { approveAtm, approveQr } from '../services/manualQr.js';
 import { receiptFor, receiptSql } from '../controllers/checkoutController.js';
 import { cleanExpiredHolds } from '../services/seatHoldService.js';
+import { storeProductImage } from '../services/productImages.js';
 
 const router = express.Router();
 router.use(requireSession, requireAdmin, (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -169,22 +171,30 @@ router.get('/orders', async (req, res) => {
   }
   if (req.query.q) {
     if (typeof req.query.q !== 'string' || req.query.q.length > 150) fail('Từ khóa quá dài.');
-    clauses.push('(LOCATE(?, b.booking_code)>0 OR LOCATE(?, u.full_name)>0 OR LOCATE(?, u.email)>0)');
-    params.push(req.query.q.trim(), req.query.q.trim(), req.query.q.trim());
+    clauses.push('(LOCATE(?, b.booking_code)>0 OR LOCATE(?, u.full_name)>0 OR LOCATE(?, u.email)>0 OR LOCATE(?, br.recipient_name)>0)');
+    params.push(...Array(4).fill(req.query.q.trim()));
   }
   const page = positiveInt(req.query.page, 1), pageSize = Math.min(positiveInt(req.query.pageSize, 15), 100);
   const [[counts], [rows]] = await Promise.all([
-    pool.query(`SELECT COUNT(*) AS total ${joins} JOIN users u ON u.id=b.user_id ${where(clauses)}`, params),
+    pool.query(`SELECT COUNT(*) AS total ${joins} JOIN users u ON u.id=b.user_id LEFT JOIN booking_recipients br ON br.booking_id=b.id ${where(clauses)}`, params),
     pool.query(`${receiptSql} ${where(clauses)} ORDER BY b.created_at DESC,b.id DESC LIMIT ? OFFSET ?`, [...params, pageSize, (page - 1) * pageSize]),
   ]);
   const data = await Promise.all(rows.map(receiptFor));
   res.json({ success: true, data: { orders: data, total: Number(counts[0].total), page, pageSize } });
 });
+router.post('/orders/:code/approve-atm', approveAtm);
+router.post('/orders/:code/approve-qr', approveQr);
 router.get('/orders/:code', async (req, res) => {
   await cleanExpiredHolds();
   const [rows] = await pool.query(`${receiptSql} WHERE b.booking_code = ?`, [req.params.code]);
   if (!rows[0]) fail('Không tìm thấy đơn hàng.', 404);
   res.json({ success: true, data: await receiptFor(rows[0]) });
+});
+
+router.post('/product-images', express.raw({ type: 'image/png', limit: '900kb', inflate: false }), async (req, res) => {
+  if (!req.is('image/png')) fail('Cần chọn tệp ảnh hợp lệ.', 415);
+  const image = await storeProductImage(req.body);
+  res.status(201).json({ success: true, data: { image } });
 });
 
 function productInput(body) {
@@ -195,7 +205,7 @@ function productInput(body) {
   if (typeof description !== 'string' || description.length > 3000) fail('Mô tả tối đa 3000 ký tự.');
   if (!Number.isSafeInteger(price) || price < 0 || price > 100000000) fail('Giá phải là số nguyên từ 0 đến 100.000.000 đồng.');
   if (typeof isActive !== 'boolean') fail('Trạng thái bán không hợp lệ.');
-  if (typeof image !== 'string' || image.length > 2000 || (image && !/^https?:\/\//i.test(image) && !/^\/(?!\/)/.test(image))) fail('Ảnh cần là đường dẫn /... hoặc URL http(s).');
+  if (typeof image !== 'string' || image.length > 2000 || (image.trim() && !/^(https?:\/\/|\/(?!\/))/i.test(image.trim()))) fail('Hãy chọn ảnh từ máy hoặc nhập đường dẫn bắt đầu bằng / hoặc https://.');
   return [code.trim(), name.trim(), category, description.trim(), price, image.trim() || null, isActive];
 }
 const mapProduct = row => ({ id: row.id, code: row.code, name: row.name, category: row.category, description: row.description, price: Number(row.price), image: row.image_url || '', isActive: Boolean(row.is_active) });
@@ -208,6 +218,14 @@ router.post('/products', async (req, res) => {
   const [result] = await pool.query('INSERT INTO products (code,name,category,description,price,image_url,is_active) VALUES (?,?,?,?,?,?,?)', values);
   res.status(201).json({ success: true, data: { id: result.insertId } });
 });
+router.patch('/products/:id/status', async (req, res) => {
+  const id = positiveInt(req.params.id);
+  const isActive = req.body?.isActive;
+  if (typeof isActive !== 'boolean') fail('Trạng thái bán không hợp lệ.');
+  const [result] = await pool.execute('UPDATE products SET is_active=? WHERE id=?', [isActive, id]);
+  if (!result.affectedRows) fail('Không tìm thấy sản phẩm.', 404);
+  res.json({ success: true, data: { id, isActive } });
+});
 router.put('/products/:id', async (req, res) => {
   const values = productInput(req.body), id = positiveInt(req.params.id);
   const [result] = await pool.query('UPDATE products SET code=?,name=?,category=?,description=?,price=?,image_url=?,is_active=? WHERE id=?', [...values, id]);
@@ -216,6 +234,7 @@ router.put('/products/:id', async (req, res) => {
 });
 router.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);
+  if (error.type === 'entity.too.large') return res.status(413).json({ success: false, message: 'Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn.' });
   if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ success: false, message: 'Mã sản phẩm đã tồn tại.' });
   if (!error.statusCode) console.error('TV4 admin API:', error.code || error.name);
   res.status(error.statusCode || 500).json({ success: false, message: error.statusCode ? error.message : 'Chưa xử lý được dữ liệu quản trị. Vui lòng thử lại.' });

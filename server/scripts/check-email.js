@@ -6,6 +6,7 @@ let transport;
 try {
   const config = mailConfig();
   await pool.query('SELECT booking_id FROM ticket_emails LIMIT 0');
+  await pool.query('SELECT recipient_email FROM booking_recipients LIMIT 0');
   transport = nodemailer.createTransport(config.smtp);
   await transport.verify();
   console.log('Kết nối SMTP và bảng email đã sẵn sàng. Chưa gửi email nào.');

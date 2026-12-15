@@ -7,6 +7,8 @@ import ProfilePage from "./profile/ProfilePage.jsx";
 import AdminAccounts from "./profile/AdminAccounts.jsx";
 import ComboPage from "./combo/ComboPage.jsx";
 import CheckoutPage from "./checkout/CheckoutPage.jsx";
+import AtmPaymentPage from './checkout/AtmPaymentPage.jsx';
+import MomoDemoPage from './checkout/MomoDemoPage.jsx';
 import VnpayResultPage from './checkout/VnpayResultPage.jsx';
 import ConfirmationPage from "./confirmation/ConfirmationPage.jsx";
 import TicketsPage from "./tickets/TicketsPage.jsx";
@@ -21,7 +23,10 @@ import SeatSelectionModal from "./components/SeatSelectionModal.jsx";
 function getPageAndMovieFromHash() {
   const hash = window.location.hash || "";
   const lower = hash.toLowerCase();
+  if (lower.startsWith('#thanh-toan-atm/')) return { page: 'atm', orderCode: safeDecode(hash.split('/')[1] || '') };
+  if (lower.startsWith('#vi-momo/')) return { page: lower.endsWith('/xac-nhan') ? 'momo-confirm' : 'momo-demo', orderCode: safeDecode(hash.split('/')[1] || '') };
   if (lower.startsWith('#ket-qua-vnpay/')) return { page: 'vnpay-result', orderCode: safeDecode(hash.split('/')[1] || '') };
+  if (lower.startsWith('#ket-qua-momo/')) return { page: 'momo-result', orderCode: safeDecode(hash.split('/')[1] || '') };
   if (lower === "#admin" || lower.startsWith("#admin/")) {
     return { page: "admin", movieId: "" };
   }
@@ -56,6 +61,7 @@ function getPageAndMovieFromHash() {
   // Trang đăng nhập / đăng ký
   if (
     lower === "#dang-nhap" ||
+    /^#dang-nhap\/(?:momo|atm)\/NC[A-Z0-9]{28}$/.test(hash) ||
     lower === "#dang-ky" ||
     lower === "#login" ||
     lower === "#register"
@@ -236,6 +242,11 @@ function App() {
     return <TicketsPage targetOrderCode={selectedOrderCode} />;
   }
   if (currentPage === 'vnpay-result') return <VnpayResultPage key={selectedOrderCode} reference={selectedOrderCode} />;
+  if (currentPage === 'momo-result') return <VnpayResultPage key={'momo-' + selectedOrderCode} provider="momo" reference={selectedOrderCode} />;
+  if (currentPage === 'atm') return <AtmPaymentPage key={selectedOrderCode} orderCode={selectedOrderCode} />;
+  if (currentPage === 'momo-demo' || currentPage === 'momo-confirm') {
+    return <MomoDemoPage key={currentPage + selectedOrderCode} orderCode={selectedOrderCode} confirming={currentPage === 'momo-confirm'} />;
+  }
   if (currentPage === "checkout") {
     return <CheckoutPage />;
   }

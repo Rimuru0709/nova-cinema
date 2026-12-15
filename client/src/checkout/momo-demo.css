@@ -1,0 +1,112 @@
+.momo-demo-page {
+  --pink: #ac0064;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: #262736;
+  font: 15px/1.45 "Be Vietnam Pro", Arial, sans-serif;
+  background: radial-gradient(circle at 92% 72px, transparent 50px, #fff2f8 51px 120px, transparent 121px),
+    linear-gradient(#fff9fc, #fff 70%);
+}
+.momo-demo-page p { line-height: 1.55; }
+.md-header { background: white; box-shadow: 0 2px 10px #3906241a; }
+.md-header > div, .md-footer > div {
+  width: min(1120px, 92%); margin: auto; display: flex; gap: 14px; align-items: center; min-height: 70px;
+}
+.md-mark {
+  display: inline-grid; place-content: center; width: 46px; aspect-ratio: 1; background: var(--pink);
+  flex: none; color: white; border-radius: 6px; text-align: center; letter-spacing: -1.5px;
+  font: 900 23px/.75 Arial, sans-serif;
+}
+.md-header strong { margin-left: auto; color: var(--pink); background: #ffedf6; border-radius: 20px; padding: 6px 13px; font-size: 13px; }
+.momo-demo {
+  display: grid; width: min(920px, 94%); margin: 30px auto 48px; gap: 30px;
+  grid-template-columns: minmax(270px, 1fr) minmax(0, 2fr); align-items: start;
+}
+.md-invoice { padding: 19px 26px; border: 1px solid #e7e6e8; background: white; border-radius: 9px; }
+.md-invoice h2 { font-size: 18px; }
+.md-invoice dl, .md-invoice dd { margin: 0; }
+.md-invoice dl > div { padding: 15px 0; border-bottom: 1px solid #ecebef; }
+.md-invoice dl > div:last-child { padding-bottom: 0; border: none; }
+.md-invoice dt { margin-bottom: 7px; color: #6a7282; font-size: 14px; }
+.md-invoice dd { font-weight: 600; overflow-wrap: anywhere; }
+.md-invoice .md-code { font: 600 12px/1.6 Consolas, monospace; user-select: all; }
+.md-invoice .md-show { margin-top: 4px; font-size: 13px; color: #576074; font-weight: 400; }
+.md-invoice .md-price { font-weight: 500; font-size: 27px; }
+.md-cinema, .md-links, .md-links a, .md-footer a, .md-ribbon, .md-scan-title, .md-instruction {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+}
+.md-cinema { justify-content: flex-start; }
+.md-cinema img { width: 46px; height: 46px; border-radius: 10px; }
+.md-timer { text-align: center; color: #bb1667; font-size: 14px; background: #fff0f6; border-radius: 9px; margin-top: 15px; padding: 14px; }
+.md-timer > div { display: flex; justify-content: center; margin-top: 10px; gap: 14px; }
+.md-timer span { background: #f9d7e9; border-radius: 8px; padding: 7px; width: 46px; font-size: 12px; }
+.md-timer b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+.md-links { font-size: 13px; gap: 16px; padding-top: 14px; color: var(--pink); }
+.md-links button { padding: 0; background: none; color: #6a5662; font: inherit; }
+.md-links a:hover, .md-links button:hover, .md-footer a:hover { text-decoration: underline; }
+.md-panel {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; isolation: isolate; overflow: hidden;
+  background: linear-gradient(165deg, #e51b8e, #b81776);
+  color: white; text-align: center; border-radius: 9px; padding: 32px 22px;
+  min-height: 574px; box-shadow: 0 3px 14px #4d103829;
+}
+.md-panel::before, .md-panel::after {
+  content: ""; position: absolute; z-index: -1; width: 140px; height: 140px; left: 34px; top: -22px;
+  background: radial-gradient(#fff4 1px, transparent 1.2px) 0 0 / 5px 5px;
+}
+.md-panel::after { transform: rotate(45deg); top: 155px; width: 104px; height: 104px; }
+.md-panel:only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 590px); min-height: 320px; }
+.md-ribbon { background: #ffe4f2; color: var(--pink); font-size: 12px; font-weight: 700; padding: 7px 20px; border-radius: 12px 12px 0 0; }
+.md-scan-title { background: white; border-radius: 10px; width: min(100%, 312px); font-size: 16px; color: #2a1b26; padding: 8px; }
+.md-scan-title .md-mark { width: 32px; font-size: 18px; background: white; color: var(--pink); }
+.md-frame {
+  width: min(100%, 280px); aspect-ratio: 1; border-radius: 16px; display: grid; place-items: center;
+  background: white; margin: 20px auto; padding: 16px; position: relative; color: var(--pink);
+}
+.md-frame::before {
+  content: ""; position: absolute; inset: 15px;
+  background: linear-gradient(currentColor 0 0) top left, linear-gradient(currentColor 0 0) top right,
+    linear-gradient(currentColor 0 0) bottom left, linear-gradient(currentColor 0 0) bottom right;
+  background-size: 22px 22px; background-repeat: no-repeat;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  padding: 3px;
+}
+.md-frame img { width: 100%; height: auto; image-rendering: pixelated; }
+.md-frame .md-mark { position: absolute; width: 14%; border-radius: 50%; font-size: 16px; box-shadow: 0 0 0 3px white; }
+.md-instruction { max-width: 354px; font-size: 14px; font-weight: 500; }
+.md-amount { font-size: 28px; line-height: 1.2; margin-bottom: 8px; }
+.md-transfer { max-width: 360px; font-size: 14px; line-height: 1.5; }
+.md-reference { user-select: all; font: 600 14px monospace; margin-top: 4px; max-width: 100%; overflow-wrap: anywhere; }
+.md-cta { display: inline-block; padding: 11px 22px; font: inherit; background: white; color: var(--pink); border-radius: 10px; font-weight: 700; margin: 16px 0 12px; }
+.md-cta:hover { background: #ffedf6; }
+.md-cta:disabled { opacity: .65; cursor: default; }
+.md-panel summary { color: #fff398; cursor: pointer; font-size: 13px; font-weight: 600; }
+.md-panel details p { margin: 10px auto 0; max-width: 400px; font-size: 13px; }
+.md-dialog { display: grid; justify-items: center; gap: 12px; }
+.md-dialog h1 { font-size: 24px; }
+.md-dialog strong { font-size: 32px; }
+.md-footer { margin-top: auto; border-top: 1px solid #ebe9eb; background: #fafafa; color: #616a7d; font-size: 13px; }
+.md-footer > div { justify-content: space-between; padding-block: 18px; }
+.md-footer a { color: #1862a2; }
+@media (max-width: 740px) {
+  .md-header > div { min-height: 60px; gap: 8px; font-size: 13px; }
+  .md-header strong { font-size: 11px; padding: 5px 8px; }
+  .md-header .md-mark { width: 34px; font-size: 17px; }
+  .momo-demo { grid-template-columns: minmax(0,1fr); width: min(94%, 510px); margin: 16px auto 26px; gap: 16px; }
+  .momo-demo aside { display: contents; }
+  .md-invoice { padding: 15px 18px; }
+  .md-invoice dl > div { padding: 9px 0; }
+  .md-invoice dl > div:first-child, .md-invoice dl > div:last-child { display: flex; align-items: center; justify-content: space-between; }
+  .md-invoice dt { margin: 0; font-size: 12px; }
+  .md-cinema img { width: 27px; height: 27px; }
+  .md-invoice .md-price { font-size: 22px; }
+  .md-timer, .md-timer > div { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; }
+  .md-timer { padding: 8px; font-size: 12px; }
+  .md-timer span { width: auto; padding: 4px; }
+  .md-timer b { display: inline; margin-right: 4px; font-size: 13px; }
+  .md-links { order: 1; padding: 0; }
+  .md-panel { padding: 22px 15px; min-height: auto; }
+  .md-footer > div { flex-direction: column; text-align: center; }
+}

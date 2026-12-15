@@ -369,6 +369,8 @@ export async function releaseHold({ holdId, userId = null }) {
         if (String(hold.user_id) !== String(userId)) { const error = new Error('Không tìm thấy phiên giữ ghế.'); error.statusCode = 404; throw error; }
         if (hold.status === 'converted') { const error = new Error('Không thể hủy phiên đã thanh toán.'); error.statusCode = 409; throw error; }
 
+        const [reported] = await connection.query("SELECT p.id FROM payments p JOIN bookings b ON b.id=p.booking_id WHERE b.hold_id=? AND p.method IN ('momo_qr','atm_transfer') LIMIT 1 FOR UPDATE", [holdId]);
+        if (reported.length) throw Object.assign(new Error('Đơn đang chờ đối soát. Vui lòng liên hệ NOVA.'), { statusCode: 409 });
         // 2. Cập nhật các ghế trong showtime_seats về available trước
         await connection.query(
             `UPDATE showtime_seats

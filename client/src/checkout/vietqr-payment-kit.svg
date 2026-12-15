@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" role="img" aria-labelledby="title">
+  <title id="title">VietQR Payment Kit</title>
+  <path fill="#ed2031" d="M10 55A29 29 0 0 1 61 26L96 85l35-60a29 29 0 0 1 51 29l-59 104c-12 21-42 21-54 0Z"/>
+  <path fill="#a02c21" d="M25 43C13 21 43 0 60 24l36 61a28 28 0 0 1-46-1Z"/>
+  <g fill="none" stroke="#ed2031" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M198 82v82M286 83h-54v80h54M232 122h52M309 83h50M334 83v81"/>
+  </g>
+  <g fill="#1c417d">
+    <path d="M411 174a51 51 0 0 1-42-51c0-29 24-51 54-51s54 21 54 51c0 14-6 27-16 37l8 14h-21l-28-49h23l7 12c3-4 4-9 4-14 0-18-14-31-32-31s-31 13-31 31c0 17 11 29 28 31l11 20Z"/>
+    <path d="M486 172V73h49c21 0 37 15 37 35 0 14-8 26-21 32l23 32h-27l-38-55h26a12 12 0 0 0 0-24h-26v79Z"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-weight="700">
+    <text x="573" y="60" font-size="40" fill="#393939">TM</text>
+    <text x="188" y="249" font-size="66" textLength="388" lengthAdjust="spacingAndGlyphs" fill="#222">Payment Kit</text>
+  </g>
+</svg>

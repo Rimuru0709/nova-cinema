@@ -393,7 +393,11 @@ export default function useAuth({ onNavigate } = {}) {
             }
 
             // Quyền lấy từ phiên đăng nhập trên máy chủ, không lấy từ form.
-            window.location.hash = data.user?.role === "admin" ? "#admin" : "#trang-chu";
+            const atmOrder = window.location.hash.match(/^#dang-nhap\/atm\/(NC[A-Z0-9]{28})$/);
+            const walletOrder = window.location.hash.match(/^#dang-nhap\/momo\/(NC[A-Z0-9]{28})$/);
+            window.location.hash = atmOrder ? `#thanh-toan-atm/${atmOrder[1]}`
+                : walletOrder ? `#vi-momo/${walletOrder[1]}/xac-nhan`
+                : data.user?.role === "admin" ? "#admin" : "#trang-chu";
         } catch (error) {
             setMessage(error.message || "Có lỗi xảy ra. Vui lòng thử lại.");
         }

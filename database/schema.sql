@@ -258,6 +258,16 @@ CREATE TABLE IF NOT EXISTS payments (
 ) ENGINE=InnoDB;
 
 
+CREATE TABLE IF NOT EXISTS atm_transfer_reports (
+  payment_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  transfer_note VARCHAR(140) NULL,
+  bank_name VARCHAR(100) NULL,
+  card_last4 CHAR(4) NULL,
+  cardholder_name VARCHAR(100) NULL,
+  contact_phone VARCHAR(20) NOT NULL,
+  CONSTRAINT fk_atm_report_payment FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Additive migration; does not change existing bookings or extend seat holds.
 CREATE TABLE IF NOT EXISTS vnpay_attempts (
   txn_ref VARCHAR(40) NOT NULL PRIMARY KEY,
@@ -275,7 +285,34 @@ CREATE TABLE IF NOT EXISTS vnpay_attempts (
   CONSTRAINT fk_vnpay_payment FOREIGN KEY (payment_id) REFERENCES payments(id)
 ) ENGINE=InnoDB;
 
+-- Additive migration. Does not replace production data or extend seat holds.
+CREATE TABLE IF NOT EXISTS momo_attempts (
+  order_id VARCHAR(40) NOT NULL PRIMARY KEY,
+  payment_id BIGINT UNSIGNED NOT NULL,
+  request_payload JSON NOT NULL,
+  pay_url TEXT NULL,
+  expires_at DATETIME NOT NULL,
+  send_after DATETIME NULL,
+  processing_status ENUM('pending','applied','failed','needs_review') NOT NULL DEFAULT 'pending',
+  gateway_transaction VARCHAR(100) NULL,
+  response_code INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  notified_at DATETIME NULL,
+  UNIQUE KEY uq_momo_payment (payment_id),
+  UNIQUE KEY uq_momo_gateway_transaction (gateway_transaction),
+  CONSTRAINT fk_momo_payment FOREIGN KEY (payment_id) REFERENCES payments(id)
+) ENGINE=InnoDB;
 -- Run before enabling MAIL_ENABLED. Existing bookings are not emailed retroactively.
+CREATE TABLE IF NOT EXISTS booking_recipients (
+  booking_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  recipient_email VARCHAR(254) NOT NULL,
+  recipient_name VARCHAR(100) NOT NULL,
+  recipient_phone VARCHAR(20) NULL,
+  resend_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  last_resend_at DATETIME NULL,
+  CONSTRAINT fk_booking_recipient FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS ticket_emails (
   booking_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
   recipient VARCHAR(254) NOT NULL,

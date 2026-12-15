@@ -2,28 +2,26 @@ import { SiteHeader, SiteFooter } from "../components/SiteLayout.jsx";
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Clock3, LoaderCircle, RefreshCw, ShieldAlert, Ticket, X } from 'lucide-react';
 import { vnpayApi } from './vnpayApi.js';
-import { BOOKING_KEY, CART_KEY, readSession } from '../combo/cart.js';
+import { momoApi } from './momoApi.js';
+import { clearHold, readSession } from '../combo/cart.js';
 import '../combo/combo.css';
 import './checkout.css';
 import './payment-result.css';
 
-export default function VnpayResultPage({ reference }) {
-  const name = 'VNPAY';
+export default function VnpayResultPage({ reference, provider = 'vnpay' }) {
+  const name = provider === 'momo' ? 'MoMo' : 'VNPAY';
   const [state, setState] = useState({ loading: true }), [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController(); let timer, count = 0;
     async function poll() {
       try {
-        if (!/^VN[a-f\d]{32}$/.test(reference)) throw new Error('Kết quả trả về không hợp lệ. Hãy kiểm tra Vé của tôi.');
-        const data = await vnpayApi('/status/' + reference, null, controller.signal);
+        if (!(provider === 'momo' ? /^MM[a-f\d]{32}$/ : /^VN[a-f\d]{32}$/).test(reference)) throw new Error('Kết quả trả về không hợp lệ. Hãy kiểm tra Vé của tôi.');
+        const data = await (provider === 'momo' ? momoApi : vnpayApi)('/status/' + reference, null, controller.signal);
         if (controller.signal.aborted) return;
         if (data.processingStatus === 'applied') {
           // A return from another tab must not clear a newer booking/cart.
-          if (readSession('nova.vnpay.reference', '') === reference) {
-            const startedHold = readSession('nova.vnpay.hold', null);
-            if (String(readSession(BOOKING_KEY, null)?.holdId) === String(startedHold)) {
-              sessionStorage.removeItem(BOOKING_KEY); sessionStorage.removeItem(CART_KEY);
-            }
+          if (readSession(`nova.${provider}.reference`, '') === reference) {
+            clearHold(readSession(`nova.${provider}.hold`, null));
           }
         }
         setState({ data });
@@ -31,7 +29,7 @@ export default function VnpayResultPage({ reference }) {
       } catch (error) { if (!controller.signal.aborted) setState({ error: error.message, unauthorized: error.status === 401 }); }
     }
     poll(); return () => { controller.abort(); clearTimeout(timer); };
-  }, [reference, attempt]);
+  }, [reference, attempt, provider]);
   const data = state.data;
   const paid = data?.processingStatus === 'applied';
   const review = data?.processingStatus === 'needs_review';

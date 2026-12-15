@@ -13,6 +13,41 @@ export function writeSession(key, value) {
   catch { return false; }
 }
 
+// A preview has no seat hold. A legacy cart without an owner cannot be reused safely.
+export function readCart(holdId) {
+  const saved = readSession(CART_KEY, null);
+  return saved?.holdId === String(holdId ?? '') ? cleanCart(saved.items) : {};
+}
+
+export function writeCart(holdId, items) {
+  return writeSession(CART_KEY, { holdId: String(holdId ?? ''), items: cleanCart(items) });
+}
+
+function clearChoices() {
+  try {
+    sessionStorage.removeItem(CART_KEY);
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch { /* Storage may be disabled after payment. */ }
+}
+
+export function startHold(booking) {
+  if (!writeSession(BOOKING_KEY, booking)) return false;
+  clearChoices();
+  return true;
+}
+
+export function clearHold(holdId) {
+  // A late payment result for an older hold must leave a newer cart intact.
+  const active = readSession(BOOKING_KEY, null);
+  if (!holdId || String(active?.holdId) !== String(holdId)) return;
+  clearChoices();
+  try { sessionStorage.removeItem(BOOKING_KEY); } catch { /* Best effort. */ }
+}
+
+export function clearPreviewCart() {
+  if (!readSession(BOOKING_KEY, null)?.holdId) clearChoices();
+}
+
 export function cleanCart(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value)

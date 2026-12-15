@@ -1,6 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanCart, cartLines, normalizeProducts, bookingContext } from './cart.js';
+import { BOOKING_KEY, CART_KEY, DRAFT_KEY, cleanCart, cartLines, normalizeProducts, bookingContext,
+  readCart, writeCart, readSession, writeSession, startHold, clearHold, clearPreviewCart } from './cart.js';
+
+function mockSession(t) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  const values = new Map();
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  } });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'sessionStorage', previous);
+    else delete globalThis.sessionStorage;
+  });
+}
+
+test('A new hold starts empty even if the previous payment did not return to the site', t => {
+  mockSession(t);
+  startHold({ holdId: 10 });
+  writeCart(10, { 4: 1 });
+  writeSession(DRAFT_KEY, { booking: { holdId: 10 } });
+  assert.deepEqual(readCart('10'), { 4: 1 });
+  assert.deepEqual(readCart(11), {});
+  assert.deepEqual(readCart(null), {});
+  assert.equal(startHold({ holdId: 11 }), true);
+  assert.deepEqual(readCart(11), {});
+  assert.equal(readSession(DRAFT_KEY, null), null);
+  writeCart(11, { 5: 2 });
+  clearHold(10);
+  assert.deepEqual(readCart(11), { 5: 2 });
+  assert.equal(readSession(BOOKING_KEY, null).holdId, 11);
+  writeSession(DRAFT_KEY, { booking: { holdId: 11 } });
+  clearHold('11');
+  for (const key of [CART_KEY, DRAFT_KEY, BOOKING_KEY]) assert.equal(sessionStorage.getItem(key), null);
+});
+
+test('Unscoped legacy choices and preview drinks cannot enter a real order', t => {
+  mockSession(t);
+  writeSession(CART_KEY, { 4: 1 });
+  assert.deepEqual(readCart(12), {});
+  writeCart(undefined, { 4: 1 });
+  assert.deepEqual(readCart(null), { 4: 1 });
+  assert.deepEqual(readCart(12), {});
+  clearPreviewCart();
+  assert.deepEqual(readCart(undefined), {});
+  startHold({ holdId: 12 });
+  writeCart(12, { 5: 1 });
+  clearPreviewCart();
+  assert.deepEqual(readCart(12), { 5: 1 });
+});
 
 test('Stored quantities cannot be negative, fractional or above the limit', () => {
   assert.deepEqual(cleanCart({ 1: 3, 2: -1, 3: 1.5, 4: '2', 5: 100, bad: 4 }), { 1: 3, 5: 10 });

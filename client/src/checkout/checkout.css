@@ -62,8 +62,11 @@
 .checkout-method strong { display:block; font-size:12px; }
 .checkout-method small { display:block; font-size:10px; color:var(--combo-muted); margin-top:3px; }
 .checkout-method>label>svg { color:var(--combo-muted); flex-shrink:0; }
-.checkout-method-logo { display:grid; place-items:center; width:40px; height:36px; border-radius:6px; font-size:8px; font-weight:700; background:#173c5c; color:#d3e4ff; flex-shrink:0; }
+.checkout-method-logo { display:grid; place-items:center; width:clamp(56px, 8vw, 68px); height:36px; border-radius:6px; font-size:11px; font-weight:700; background:#173c5c; color:#d3e4ff; flex-shrink:0; }
+.checkout-method-logo.vnpay { background:#fff; }
+.checkout-method-logo.vnpay img { display:block; width:88%; height:30px; object-fit:contain; }
 .checkout-method-logo.momo { background:#a50064; color:white; font-size:10px; }
+.checkout-method-logo.atm { background:#e6f3ff; color:#0865c2; font-weight:800; }
 .checkout-method-logo.card { background:#d9ae55; color:#402d00; }
 .checkout-method-info { display:flex; gap:10px; align-items:center; margin:0 13px 14px; padding:14px; border-radius:6px; background:#00142a80; }
 .checkout-method-info svg { color:var(--combo-gold); flex-shrink:0; }
