@@ -23,6 +23,32 @@ test('Rendered history retains its rows and links; unpaid orders never offer a Q
     assert.ok(html.includes(`href="#chi-tiet-ve/${receipt.orderCode}"`));
     assert.match(html, /Lịch sử đặt vé/);
     const { default: OrderDetail } = await vite.ssrLoadModule('/src/tickets/OrderDetail.jsx');
+    const atm = renderToStaticMarkup(React.createElement(OrderDetail, { order: {
+      ...receipt, source: 'database', status: 'pending', method: 'atm_transfer', ticketCode: null,
+      atmReport: { transferNote: 'Chuyển tiền vé NOVA', phone: '0912345678' },
+    } }));
+    assert.match(atm, /Chờ rạp xác nhận/);
+    assert.match(atm, /Chuyển khoản ATM/);
+    assert.match(atm, /Chuyển tiền vé NOVA/);
+    const bankReport = renderToStaticMarkup(React.createElement(OrderDetail, { order: {
+      ...receipt, source: 'database', status: 'pending', method: 'atm_transfer', ticketCode: null,
+      atmReport: { bankName: 'MB Bank', cardLast4: '0024', cardholderName: 'Nguyễn Văn A', phone: '0912345678' },
+    } }));
+    assert.match(bankReport, /MB Bank/);
+    assert.match(bankReport, /•••• 0024/);
+    assert.match(bankReport, /Nguyễn Văn A/);
+    assert.doesNotMatch(bankReport, /Nội dung chuyển khoản/);
+    assert.match(atm, /0912345678/);
+    assert.doesNotMatch(atm, /class="order-qr"|Hủy vé|SỐ TIỀN CHƯA THANH TOÁN/);
+    const history = renderToStaticMarkup(React.createElement(OrderDetail, { order: {
+      ...receipt, method: 'Thẻ quốc tế — mô phỏng', payments: [
+        { method: 'vnpay_sandbox', status: 'pending', failure_reason: 'VNPAY Sandbox cần đối soát, không thu tiền thật.', transaction_code: 'VN123' },
+        { method: 'momo_sandbox', status: 'failed', failure_reason: 'MoMo Sandbox: 1006', transaction_code: 'MM123' },
+      ],
+    } }));
+    assert.match(history, /Thẻ quốc tế/);
+    assert.match(history, /MoMo: 1006/);
+    assert.doesNotMatch(history, /sandbox|thử nghiệm|mô phỏng|không (thu|chuyển|trừ) tiền/i);
     for (const status of ['pending', 'payment_failed', 'expired', 'cancelled']) {
       const unpaid = renderToStaticMarkup(React.createElement(OrderDetail, { order: { ...receipt, source: 'database', status, ticketCode: null } }));
       assert.match(unpaid, /Chưa phát hành vé/);

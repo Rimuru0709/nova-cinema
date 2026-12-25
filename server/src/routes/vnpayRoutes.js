@@ -1,10 +1,10 @@
-import { enqueueTicketEmail } from '../services/ticketEmail.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import pool from '../config/db.js';
 import { requireSession } from './auth.js';
 import { paymentUrl, readSignedQuery, vnpayConfig } from '../services/vnpay.js';
+import { enqueueTicketEmail } from '../services/ticketEmail.js';
 
 const router = express.Router();
 const fail = (statusCode, message) => { throw Object.assign(new Error(message), { statusCode }); };
@@ -25,6 +25,8 @@ router.post('/create', requireSession, async (req, res) => {
     await db.beginTransaction();
     const [[hold]] = await db.query('SELECT *, expires_at > NOW() AS valid FROM seat_holds WHERE id=? FOR UPDATE', [found[0].hold_id]);
     const [[order]] = await db.query('SELECT * FROM bookings WHERE id=? FOR UPDATE', [id]);
+    const [otherGateway] = await db.query("SELECT id FROM payments WHERE booking_id=? AND method IN ('momo_sandbox','momo_qr','atm_transfer') LIMIT 1", [id]);
+    if (otherGateway.length) fail(409, 'Đơn đã gửi MoMo. Hãy hoàn tất hoặc kiểm tra đơn đó trước; chọn lại ghế nếu muốn đổi cổng.');
     if (order.status === 'paid') fail(409, 'Đơn đã thanh toán. Vui lòng xem Vé của tôi.');
     if (!hold?.valid || hold.status !== 'active' || !['pending', 'payment_failed'].includes(order.status)) fail(409, 'Phiên giữ ghế đã hết hạn hoặc bị hủy.');
     const [[show]] = await db.query("SELECT id FROM showtimes WHERE id=? AND status='scheduled' AND starts_at>NOW() FOR SHARE", [order.showtime_id]);

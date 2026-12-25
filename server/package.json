@@ -6,6 +6,9 @@
   "scripts": {
     "db:auth": "node scripts/setup-auth.js",
     "db:vnpay": "node scripts/setup-vnpay.js",
+    "db:momo": "node scripts/setup-momo.js",
+    "db:atm": "node scripts/setup-atm.js",
+    "momo:check": "node scripts/check-momo.js",
     "db:email": "node scripts/setup-email.js",
     "email:check": "node scripts/check-email.js",
     "admin:grant": "node scripts/grant-admin.js",
@@ -24,6 +27,7 @@
     "express": "^5.3.0",
     "mysql2": "^3.24.6",
     "nodemailer": "^10.6.6",
+    "pngjs": "^5.0.0",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {

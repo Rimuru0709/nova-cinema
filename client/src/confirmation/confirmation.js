@@ -64,7 +64,7 @@ export function readTicketHistory(storage = globalThis.sessionStorage) {
 
 // Local UI demo only: this is not proof of a payment or a database booking.
 export function saveSimulation(input, storage = globalThis.sessionStorage, now = Date.now()) {
-  if (input.outcome !== 'success') throw new Error('Chỉ xác nhận khi mô phỏng thanh toán thành công.');
+  if (input.outcome !== 'success') throw new Error('Chỉ xác nhận đơn khi thanh toán thành công.');
   const history = readTicketHistory(storage).tickets;
   const previous = history.find(receipt => sameBooking(receipt, input.booking));
   if (previous) {

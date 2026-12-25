@@ -7,8 +7,10 @@ import showtimeRoutes from "./src/routes/showtimeRoutes.js";
 import bookingRoutes from "./src/routes/bookingRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 import vnpayRoutes from './src/routes/vnpayRoutes.js';
+import momoRoutes from './src/routes/momoRoutes.js';
 import { cleanExpiredHolds } from "./src/services/seatHoldService.js";
 import { startTicketEmailWorker } from './src/services/ticketEmail.js';
+import { productImageDir } from './src/services/productImages.js';
 
 
 const app = express();
@@ -20,11 +22,16 @@ app.use(cors({
 }));
 
 app.use(express.json());
+app.use('/api/product-images', express.static(productImageDir, {
+    index: false, redirect: false, immutable: true, maxAge: '1y',
+    setHeaders: res => res.setHeader('X-Content-Type-Options', 'nosniff')
+}));
 app.use("/api/auth", authRoutes);
 app.use("/api/showtimes", showtimeRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/admin", adminRoutes);
 app.use('/api/payments/vnpay', vnpayRoutes);
+app.use('/api/payments/momo', momoRoutes);
 
 // Helper chuẩn hóa dữ liệu phim trả về cho frontend
 function mapMovie(row) {

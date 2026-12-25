@@ -133,6 +133,28 @@ SELECT demo.* FROM (
 LEFT JOIN products existing ON existing.id = demo.id OR existing.code = demo.code
 WHERE existing.id IS NULL;
 
+INSERT INTO products (code, name, category, description, price, image_url)
+SELECT menu.code, menu.name, 'combo', menu.description, menu.price, menu.image_url
+FROM (
+  SELECT 'COMBO-RAINBOW' AS code, 'Nova Rainbow Combo' AS name,
+    'Gồm 1 ly cầu vồng kèm nước và 1 bắp rang (69oz). Thiết kế ly nhiều màu sắc độc đáo, mang đến trải nghiệm xem phim thú vị.' AS description,
+    159000 AS price, '/combo/nova-rainbow.webp' AS image_url
+  UNION ALL SELECT 'COMBO-BUNNY', 'Nova Bunny Combo',
+    'Gồm 1 ly tai thỏ kèm nước và 1 bắp rang (69oz). Ly nước thiết kế tai thỏ đáng yêu, thích hợp để sưu tầm.',
+    159000, NULL
+  UNION ALL SELECT 'COMBO-SINGLE', 'Nova Single Combo',
+    'Gồm 1 bắp rang (69oz) và 1 nước có gas (22oz). Combo cơ bản dành cho một người xem phim.',
+    79000, NULL
+  UNION ALL SELECT 'COMBO-SWEET', 'Nova Sweet Combo',
+    'Gồm 1 bắp rang (69oz) và 2 nước có gas (22oz). Lựa chọn phù hợp cho các cặp đôi hoặc hai người bạn cùng thưởng thức phim.',
+    105000, NULL
+  UNION ALL SELECT 'COMBO-ICE-CREAM', 'Nova Ice Cream Combo',
+    'Gồm 1 ly Ice Cream kèm nước và 1 bắp rang (69oz). Ly nước lấy cảm hứng từ kem ngọt ngào với thiết kế trẻ trung, bắt mắt.',
+    159000, NULL
+) AS menu
+LEFT JOIN products existing ON existing.code = menu.code OR existing.name = menu.name
+WHERE existing.id IS NULL;
+
 -- Each cinema has all four now-showing demo films across its two rooms.
 -- Today through today + 6 days; already-started slots are skipped.
 -- The demo leaves at least 30 minutes between shows. If an existing room has

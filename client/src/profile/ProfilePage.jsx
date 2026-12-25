@@ -65,7 +65,7 @@ function MembershipProgress({ summary, error, onRetry }) {
                         <progress max="100" value={progress} />
                     </label>
                     <p className="np-points-note">{remaining > 0 ? <>Cần thêm <strong>{currency.format(remaining)}</strong> giá trị đơn để đạt Platinum.</> : "Bạn đã đạt Platinum Tier trong kỳ này."}</p>
-                    <p className="np-points-note">Tính theo đơn đã xác nhận, gồm đơn thử nghiệm.</p>
+                    <p className="np-points-note">Tính theo đơn đã xác nhận, bao gồm đơn mẫu.</p>
                 </>
             )}
         </section>

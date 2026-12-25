@@ -44,7 +44,8 @@ test('MySQL VNPAY: ownership, return vs IPN, replay, immutable invoices, retries
     const cookie = users[0].cookie;
     async function invoice(seat) {
       const hold = ok(await request('bookings/hold-seats', { showtimeId: showId, seatIds: [seat] }, cookie));
-      const order = ok(await request('bookings/confirm', { holdId: hold.holdId, expectedTotal: 90000 }, cookie));
+      const order = ok(await request('bookings/confirm', { holdId: hold.holdId, expectedTotal: 90000,
+        recipient: {name:'VNPAY guest'} }, cookie));
       return { hold, order };
     }
     const { hold, order } = await invoice(seats[0].id);

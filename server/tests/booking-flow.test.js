@@ -7,11 +7,16 @@ import auth from '../src/routes/auth.js';
 import bookings from '../src/routes/bookingRoutes.js';
 import shows from '../src/routes/showtimeRoutes.js';
 import admin from '../src/routes/adminRoutes.js';
+import momo from '../src/routes/momoRoutes.js';
 import pool from '../src/config/db.js';
 import { cleanExpiredHolds } from '../src/services/seatHoldService.js';
+import { deliverNextTicketEmail } from '../src/services/ticketEmail.js';
 
 test('MySQL: competing holds, ownership, payment retry, QR, expiry and cancellation', async () => {
   const app = express(); app.use(express.json()); app.use('/api/auth', auth); app.use('/api/bookings', bookings); app.use('/api/showtimes', shows); app.use('/api/admin', admin);
+  process.env.MOMO_MODE = 'manual';
+  process.env.MOMO_QR_PAYLOAD = 'fixture-only';
+  app.use('/api/payments/momo', momo);
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port;
   const users = []; let showId, productId;
@@ -36,6 +41,13 @@ test('MySQL: competing holds, ownership, payment retry, QR, expiry and cancellat
     assert.equal((await request('admin/overview', null, users[0].cookie)).status, 403);
     await pool.query("UPDATE users SET role='admin' WHERE id=?", [users[2].id]);
     const adminCookie = users[2].cookie;
+    const uploadImage = (cookie, body) => fetch(base + '/api/admin/product-images', {
+      method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'image/png' }, body,
+    });
+    assert.equal((await uploadImage(users[0].cookie, 'invalid')).status, 403);
+    assert.equal((await uploadImage(adminCookie, 'invalid')).status, 400);
+    assert.equal((await uploadImage(adminCookie, Buffer.alloc(901 * 1024))).status, 413);
+    assert.equal((await request('admin/product-images', {}, adminCookie)).status, 415);
     const product = { code: 'TEST-' + randomUUID().slice(0, 30), name: 'Combo kiểm thử TV4', category: 'combo', description: 'Temporary test fixture', price: 45000, image: '/images/test.jpg', isActive: true };
     assert.equal((await request('admin/products', { ...product, price: -1 }, adminCookie)).status, 400);
     assert.equal((await request('admin/products', product, users[0].cookie)).status, 403);
@@ -65,21 +77,26 @@ test('MySQL: competing holds, ownership, payment retry, QR, expiry and cancellat
     assert.equal((await request('bookings/holds/' + hold.holdId, null, other.cookie)).status, 404);
     assert.equal((await request('bookings/release-hold', {holdId:hold.holdId}, other.cookie)).status, 404);
     const items = [{productId,quantity:2}], total = 180000;
-    ok(await request('admin/products/' + productId, { ...product, isActive: false }, adminCookie, 'PUT'));
+    const statusPath = 'admin/products/' + productId + '/status';
+    assert.equal((await request(statusPath, { isActive: false }, user.cookie, 'PATCH')).status, 403);
+    assert.equal((await request(statusPath, { isActive: 'false' }, adminCookie, 'PATCH')).status, 400);
+    ok(await request(statusPath, { isActive: false, price: 0 }, adminCookie, 'PATCH'));
+    assert.deepEqual(ok(await request('admin/products', null, adminCookie)).find(p => p.id === productId),
+      { ...product, id: productId, isActive: false });
     assert.equal((await request('bookings/confirm', {holdId:hold.holdId,items,expectedTotal:total}, user.cookie)).status, 409);
-    ok(await request('admin/products/' + productId, product, adminCookie, 'PUT'));
+    ok(await request(statusPath, { isActive: true }, adminCookie, 'PATCH'));
     assert.equal((await request('bookings/confirm', {holdId:hold.holdId,items,expectedTotal:1}, user.cookie)).status, 409);
     const invoice = ok(await request('bookings/confirm', {holdId:hold.holdId,items,expectedTotal:total}, user.cookie));
     let [inventory] = await pool.query('SELECT state FROM showtime_seats WHERE showtime_id=? AND seat_id=?', [showId,seatId]);
     assert.equal(inventory[0].state, 'held');
     const payPath = 'bookings/' + invoice.bookingId + '/pay';
-    const failed = {method:'momo',outcome:'failure',requestId:randomUUID(),expectedTotal:total};
+    const failed = {method:'card',outcome:'failure',requestId:randomUUID(),expectedTotal:total};
     assert.equal(ok(await request(payPath, failed, user.cookie)).status, 'payment_failed');
     assert.equal(ok(await request('bookings', null, user.cookie)).length, 0);
     const failedHistory = ok(await request('bookings?status=all', null, user.cookie));
     assert.equal(failedHistory.length, 1); assert.equal(failedHistory[0].status, 'payment_failed'); assert.equal(failedHistory[0].ticketCode, null);
     assert.equal(Number(ok(await request('admin/overview', null, adminCookie)).totals.revenue), Number(baseline.revenue));
-    const payment = {method:'momo',outcome:'success',requestId:randomUUID(),expectedTotal:total};
+    const payment = {method:'card',outcome:'success',requestId:randomUUID(),expectedTotal:total};
     assert.equal((await request(payPath, payment, other.cookie)).status, 404);
     const paidResults = await Promise.all([request(payPath,payment,user.cookie),request(payPath,payment,user.cookie)]);
     paidResults.forEach(r => assert.equal(ok(r).status,'paid'));
@@ -126,6 +143,128 @@ test('MySQL: competing holds, ownership, payment retry, QR, expiry and cancellat
     assert.equal(expiredReceipt.status, 'expired'); assert.equal(expiredReceipt.ticketCode, null);
     assert.equal(ok(await request('bookings?status=all', null, user.cookie)).length, 3);
     assert.equal(Number(ok(await request('admin/overview', null, adminCookie)).totals.revenue) - Number(baseline.revenue), total);
+    assert.equal((await request('bookings/' + invoice.bookingCode + '/cancel', null, other.cookie, 'POST')).status, 404);
+    const cancelledPaid = ok(await request('bookings/' + invoice.bookingCode + '/cancel', null, user.cookie, 'POST'));
+    assert.equal(cancelledPaid.status, 'cancelled');
+    assert.equal(cancelledPaid.ticketCode, null);
+    assert.equal(cancelledPaid.payments[0].method, 'refund_mock');
+    [inventory] = await pool.query('SELECT state, booking_id FROM showtime_seats WHERE showtime_id=? AND seat_id=?', [showId, seatId]);
+    assert.equal(inventory[0].state, 'available'); assert.equal(inventory[0].booking_id, null);
+    assert.equal(Number(ok(await request('admin/overview', null, adminCookie)).totals.revenue), Number(baseline.revenue));
+    const cancelledAdmin = ok(await request('admin/orders?q=' + invoice.bookingCode + '&status=cancelled', null, adminCookie));
+    assert.equal(cancelledAdmin.total, 1);
+    assert.equal(cancelledAdmin.orders[0].payments[0].method, 'refund_mock');
+    const qrHold = ok(await request('bookings/hold-seats', {showtimeId:showId,seatIds:[seatId]}, user.cookie));
+    const amount = { expectedTotal: 90000 };
+    process.env.MAIL_ENABLED = 'true';
+    const recipient = { name: 'Khách nhận vé' };
+    const qrInvoice = {holdId:qrHold.holdId,...amount,recipient};
+    assert.equal((await request('bookings/confirm', {...qrInvoice,recipient:{...recipient,email:'a@example.invalid,b@example.invalid'}},user.cookie)).status,400);
+    const qrOrder = ok(await request('bookings/confirm', qrInvoice, user.cookie));
+    const qrPath = 'payments/momo/qr/' + qrOrder.bookingCode;
+    const approve = 'admin/orders/' + qrOrder.bookingCode + '/approve-qr';
+    const lookup = 'bookings/' + qrOrder.bookingCode;
+    assert.equal((await request(qrPath,null,other.cookie)).status,409);
+    assert.equal(ok(await request(qrPath,null,user.cookie)).payload,'fixture-only');
+    assert.equal((await request(approve,amount,adminCookie)).status,409);
+    assert.equal((await request(qrPath+'/report',amount,other.cookie)).status,404);
+    assert.equal((await request(qrPath+'/report',{expectedTotal:1},user.cookie)).status,409);
+    for (let i=0;i<2;i++) assert.equal(ok(await request(qrPath+'/report',amount,user.cookie)).status,'pending');
+    assert.equal((await request(approve,amount,user.cookie)).status,403);
+    assert.equal((await request('bookings/release-hold',{holdId:qrHold.holdId},user.cookie)).status,409);
+    assert.equal((await request('bookings/'+qrOrder.bookingId+'/pay',{...payment,...amount,requestId:randomUUID()},user.cookie)).status,409);
+    const waiting = ok(await request(lookup,null,user.cookie));
+    assert.equal(waiting.emailDelivery.status,'not_requested');
+    const resend = lookup+'/resend-ticket';
+    const newAddress = { email:'corrected@example.invalid' };
+    assert.equal((await request(resend,{},user.cookie)).status,409);
+    assert.equal((await request('bookings/confirm',{...qrInvoice,recipient:{...recipient,...newAddress}},user.cookie)).status,400);
+    assert.equal(waiting.method,'momo_qr');
+    assert.equal(waiting.status,'pending');
+    assert.ok(!waiting.ticketCode);
+    assert.equal(waiting.payments.length,1);
+    assert.equal(Number(ok(await request('admin/overview',null,adminCookie)).totals.revenue), Number(baseline.revenue));
+    for (let i=0;i<2;i++) assert.equal(ok(await request(approve,amount,adminCookie)).status,'paid');
+    const issued = ok(await request(lookup,null,user.cookie));
+    assert.equal(issued.emailDelivery.recipient,user.email);
+    assert.equal(issued.contact.name,recipient.name);
+    assert.ok(ok(await request('admin/orders?q='+user.email,null,adminCookie)).orders.some(o => o.orderCode === qrOrder.bookingCode));
+    assert.equal((await request(resend,{},other.cookie)).status,404);
+    assert.equal((await request(resend,{},adminCookie)).status,404);
+    assert.equal((await request(resend,{},user.cookie)).status,409);
+    const messages = [];
+    const deliver = () => deliverNextTicketEmail({ bookingId:qrOrder.bookingId,
+      config:{clientUrl:'https://novacinema.id.vn',from:{address:'sender@example.invalid'}},
+      transport:{sendMail: async mail => { messages.push(mail); return {accepted:[mail.to.address]}; }} });
+    await pool.query('UPDATE ticket_emails SET recipient=? WHERE booking_id=?',[newAddress.email,qrOrder.bookingId]);
+    await deliver();
+    assert.equal(messages[0].to.address,user.email);
+    assert.equal(ok(await request(lookup,null,user.cookie)).emailDelivery.recipient,user.email);
+    assert.equal((await request(resend,{email:'invalid'},user.cookie)).status,400);
+    assert.equal((await request(resend,newAddress,user.cookie)).status,400);
+    assert.equal((await request(resend,{},user.cookie)).status,202);
+    await deliver();
+    assert.equal(messages[1].to.address,user.email);
+    assert.deepEqual(messages[1].attachments[0].content,messages[0].attachments[0].content);
+    assert.equal((await request(resend,{},user.cookie)).status,429);
+    assert.equal(issued.payments.length,1);
+    assert.equal(issued.isMock,false);
+    assert.match(issued.ticketCode,/^NOVA-/);
+    assert.equal((await request(lookup+'/cancel',null,user.cookie,'POST')).status,409);
+    assert.equal(Number(ok(await request('admin/overview',null,adminCookie)).totals.revenue), Number(baseline.revenue)+90000);
+
+    // An outside ATM transfer needs a matching, independent admin approval.
+    const bankHold = ok(await request('bookings/hold-seats', {showtimeId:showId,seatIds:[seats[1].id]}, user.cookie));
+    const bankOrder = ok(await request('bookings/confirm', {holdId:bankHold.holdId,...amount,recipient}, user.cookie));
+    const receiptPath = 'bookings/' + bankOrder.bookingCode;
+    const reportAtm = receiptPath + '/report-atm';
+    const approveAtm = 'admin/orders/' + bankOrder.bookingCode + '/approve-atm';
+    assert.equal((await request(approveAtm,amount,adminCookie)).status,409);
+    assert.equal((await request(reportAtm,amount,other.cookie)).status,404);
+    assert.equal((await request(reportAtm,{expectedTotal:1},user.cookie)).status,409);
+    const details = {...amount, bankName: '  MB Bank ', cardLast4: '0024', cardholderName: '  Nguyễn Văn A ', phone: '0912 345 678'};
+    for (const invalid of [amount, {...details, phone: '123'}, {...details, bankName: '  '}, {...details, bankName: 'a'.repeat(101)},
+      {...details, cardLast4: '1234567890123456'}, {...details, cardLast4: '123'}, {...details, cardLast4: 1234},
+      {...details, cardholderName: ' '}, {...details, cardholderName: 'A1234'}]) {
+      assert.equal((await request(reportAtm,invalid,user.cookie)).status,400);
+    }
+    const reports = await Promise.all([request(reportAtm,details,user.cookie), request(reportAtm,details,user.cookie)]);
+    for (const report of reports) assert.equal(ok(report).status,'pending');
+    ok(await request(reportAtm,{...details, cardLast4: '5678'},user.cookie));
+    const bankPending = ok(await request(receiptPath,null,user.cookie));
+    assert.deepEqual(bankPending.atmReport, {bankName:'MB Bank', cardLast4:'0024', cardholderName:'Nguyễn Văn A', transferNote:null, phone:'0912345678'});
+    assert.deepEqual(ok(await request('admin/orders/'+bankOrder.bookingCode,null,adminCookie)).atmReport, bankPending.atmReport);
+    assert.notEqual(bankPending.contact.phone, bankPending.atmReport.phone);
+    assert.equal(bankPending.method,'atm_transfer');
+    assert.equal(bankPending.status,'pending');
+    assert.equal(bankPending.payments.length,1);
+    assert.ok(!bankPending.ticketCode);
+    assert.equal(Number(ok(await request('admin/overview',null,adminCookie)).totals.revenue), Number(baseline.revenue)+90000);
+    assert.equal((await request(approveAtm,amount,user.cookie)).status,403);
+    assert.equal((await request(approveAtm,{expectedTotal:1},adminCookie)).status,409);
+    assert.equal((await request('admin/orders/'+bankOrder.bookingCode+'/approve-qr',amount,adminCookie)).status,409);
+    assert.equal((await request('payments/momo/qr/'+bankOrder.bookingCode+'/report',amount,user.cookie)).status,409);
+    assert.equal((await request('bookings/release-hold',{holdId:bankHold.holdId},user.cookie)).status,409);
+    assert.equal((await request('bookings/'+bankOrder.bookingId+'/pay',{...payment,...amount,requestId:randomUUID()},user.cookie)).status,409);
+    for (let i=0;i<2;i++) assert.equal(ok(await request(approveAtm,amount,adminCookie)).status,'paid');
+    const bankIssued = ok(await request(receiptPath,null,user.cookie));
+    assert.equal(bankIssued.emailDelivery.recipient,user.email);
+    assert.equal(bankIssued.payments.length,1);
+    assert.equal(bankIssued.isMock,false);
+    assert.match(bankIssued.ticketCode,/^NOVA-/);
+    assert.equal((await request(receiptPath+'/cancel',null,user.cookie,'POST')).status,409);
+    assert.equal(Number(ok(await request('admin/overview',null,adminCookie)).totals.revenue), Number(baseline.revenue)+180000);
+
+    const lateHold = ok(await request('bookings/hold-seats', {showtimeId:showId,seatIds:[seats[2].id]}, user.cookie));
+    const lateOrder = ok(await request('bookings/confirm', {holdId:lateHold.holdId,...amount}, user.cookie));
+    ok(await request('bookings/'+lateOrder.bookingCode+'/report-atm',details,user.cookie));
+    // Release this fixture's inventory before changing its referenced expiry timestamp.
+    await pool.query("UPDATE showtime_seats SET state='available',hold_id=NULL,held_until=NULL WHERE hold_id=?",[lateHold.holdId]);
+    await pool.query('UPDATE seat_holds SET created_at=DATE_SUB(NOW(),INTERVAL 4 MINUTE), expires_at=DATE_SUB(NOW(),INTERVAL 1 MINUTE) WHERE id=?',[lateHold.holdId]);
+    assert.equal((await request('admin/orders/'+lateOrder.bookingCode+'/approve-atm',amount,adminCookie)).status,409);
+    const lateReceipt = ok(await request('bookings/'+lateOrder.bookingCode,null,user.cookie));
+    assert.equal(lateReceipt.status,'expired');
+    assert.ok(!lateReceipt.ticketCode);
   } finally {
     if (showId) {
       for (const table of ['payments','booking_items','booking_seats']) await pool.query('DELETE t FROM ' + table + ' t JOIN bookings b ON b.id=t.booking_id WHERE b.showtime_id=?',[showId]);

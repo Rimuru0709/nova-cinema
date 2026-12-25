@@ -6,7 +6,7 @@ import { filterTickets, ticketHref } from './tickets.js';
 import OrderDetail, { CustomerFrame, OrderStatus } from './OrderDetail.jsx';
 import { dateTime, money } from './orderFormat.js';
 
-const tabs = [['all', 'Tất cả'], ['upcoming', 'Vé sắp xem'], ['past', 'Suất chiếu đã qua'], ['pending', 'Chờ thanh toán'], ['payment_failed', 'Thất bại'], ['expired', 'Hết hạn'], ['cancelled', 'Đã hủy']];
+const tabs = [['all', 'Tất cả'], ['upcoming', 'Vé sắp xem'], ['past', 'Suất chiếu đã qua'], ['pending', 'Chờ thanh toán / xác nhận'], ['payment_failed', 'Thất bại'], ['expired', 'Hết hạn'], ['cancelled', 'Đã hủy']];
 export default function TicketsPage({ targetOrderCode = '' }) {
   return <TicketHistory key={targetOrderCode.startsWith('DEMO-') ? 'demo-link' : 'account-link'} targetOrderCode={targetOrderCode} />;
 }
@@ -39,8 +39,13 @@ function TicketHistory({ targetOrderCode }) {
     {loading && <p role="status">Đang cập nhật dữ liệu…</p>}
     {error && <div className="tv4-empty"><p role="alert">{error}</p>{state.auth ? <a className="tv4-button" href="#dang-nhap">Đăng nhập để xem vé</a> : <button className="tv4-secondary" onClick={() => setRetry(n => n + 1)}>Thử lại</button>}</div>}
     {!loading && !error && targetOrderCode && !selected && <div className="tv4-empty">Không tìm thấy đơn này trong tài khoản hoặc phiên đang chọn. <a href="#ve-cua-toi">Về danh sách vé</a></div>}
-    {selected && <OrderDetail key={selected.orderCode} order={selected} />}
+    {selected && <OrderDetail key={selected.orderCode} order={selected} onEmailQueued={emailDelivery => {
+      setState(old => ({ ...old, tickets: old.tickets.map(item => item.orderCode === selected.orderCode ? { ...item, emailDelivery } : item) }));
+    }} onCancel={updated => {
+      setState(old => ({ ...old, tickets: old.tickets.map(item => item.orderCode === updated.orderCode ? updated : item) }));
+      setRetry(n => n + 1);
+    }} />}
     <h2>Lịch sử đặt vé</h2><p className="tv4-muted">Đơn thất bại hoặc hết hạn vẫn được lưu để bạn tra cứu. Suất chiếu đã qua không đồng nghĩa vé đã được soát.</p>
-    {visible.length > 0 ? <div className="tv4-table-wrap"><table className="tv4-table"><thead><tr><th>Mã đơn / Ngày tạo</th><th>Phim / Suất chiếu</th><th>Ghế</th><th>Tổng tiền</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead><tbody>{visible.map(o => <tr key={o.orderCode} className={selected?.orderCode === o.orderCode ? 'selected' : ''}><td>{o.orderCode}<small>{dateTime(o.createdAt || o.confirmedAt)}</small></td><td><strong>{o.booking.movieTitle}</strong><small>{o.booking.cinemaName} · {o.booking.roomName}</small><small>{dateTime(o.booking.startsAt)}</small></td><td>{o.booking.seats.join(', ')}</td><td>{money(o.total)}</td><td><OrderStatus status={o.status} /></td><td><a className="tv4-secondary" href={ticketHref(o)} onClick={() => setTimeout(() => document.querySelector('.order-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)}>Xem đơn</a></td></tr>)}</tbody></table></div> : !loading && !error && <div className="tv4-empty"><Ticket size={36} /><p>Chưa có đơn phù hợp.</p><a href="#lich-chieu" className="tv4-button">Đặt vé ngay</a></div>}
+    {visible.length > 0 ? <div className="tv4-table-wrap"><table className="tv4-table"><thead><tr><th>Mã đơn / Ngày tạo</th><th>Phim / Suất chiếu</th><th>Ghế</th><th>Tổng tiền</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead><tbody>{visible.map(o => <tr key={o.orderCode} className={selected?.orderCode === o.orderCode ? 'selected' : ''}><td>{o.orderCode}<small>{dateTime(o.createdAt || o.confirmedAt)}</small></td><td><strong>{o.booking.movieTitle}</strong><small>{o.booking.cinemaName} · {o.booking.roomName}</small><small>{dateTime(o.booking.startsAt)}</small></td><td>{o.booking.seats.join(', ')}</td><td>{money(o.total)}</td><td><OrderStatus status={o.status} method={o.method} /></td><td><a className="tv4-secondary" href={ticketHref(o)} onClick={() => setTimeout(() => document.querySelector('.order-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)}>Xem đơn</a></td></tr>)}</tbody></table></div> : !loading && !error && <div className="tv4-empty"><Ticket size={36} /><p>Chưa có đơn phù hợp.</p><a href="#lich-chieu" className="tv4-button">Đặt vé ngay</a></div>}
   </CustomerFrame>;
 }

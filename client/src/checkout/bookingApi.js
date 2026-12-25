@@ -1,10 +1,12 @@
+import { paymentError } from './paymentError.js';
+
 export async function bookingApi(path, body, signal) {
   const response = await fetch(`/api/bookings${path}`, {
     credentials: 'same-origin', signal, cache: 'no-store',
     ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   });
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result?.success) throw Object.assign(new Error(result?.message || 'Chưa kết nối được máy chủ đặt vé.'), { status: response.status });
+  if (!response.ok || !result?.success) throw Object.assign(new Error(paymentError(result?.message) || 'Chưa kết nối được máy chủ đặt vé.'), { status: response.status });
   return result.data;
 }
 
